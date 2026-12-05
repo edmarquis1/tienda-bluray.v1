@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inventario Blu-ray Anime</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen antialiased">
+
+  <!-- Toast de notificaciones -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- VISTA DE AUTENTICACIÓN -->
+  <section id="auth-view" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200/80 overflow-hidden">
+      <div class="bg-indigo-600 px-6 py-6 text-white">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9"></circle>
+              <circle cx="12" cy="12" r="2.5"></circle>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-xl font-bold tracking-tight">Anime Blu-ray Store</h1>
+            <p class="text-indigo-100 text-xs">Sistema de Control de Inventario</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-6">
+        <div id="config-warning" class="hidden mb-4 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+          Configura <code class="font-mono font-semibold">SUPABASE_URL</code> y <code class="font-mono font-semibold">SUPABASE_ANON_KEY</code> al inicio del script en <code class="font-mono">index.html</code>.
+        </div>
+
+        <div class="flex rounded-lg bg-slate-100 p-1 mb-5">
+          <button type="button" id="tab-login" class="flex-1 py-2 text-sm font-semibold rounded-md bg-white text-indigo-600 shadow-sm transition">
+            Iniciar Sesión
+          </button>
+          <button type="button" id="tab-register" class="flex-1 py-2 text-sm font-semibold rounded-md text-slate-600 hover:text-slate-900 transition">
+            Registrarse
+          </button>
+        </div>
+
+        <form id="auth-form" class="space-y-4">
+          <div>
+            <label for="auth-email" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Correo electrónico</label>
+            <input id="auth-email" type="email" required autocomplete="email" placeholder="admin@tienda.com"
+              class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+          </div>
+          <div>
+            <label for="auth-password" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Contraseña</label>
+            <input id="auth-password" type="password" required minlength="6" autocomplete="current-password" placeholder="••••••••"
+              class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+          </div>
+
+          <div id="auth-message" class="hidden text-xs rounded-lg p-3"></div>
+
+          <button id="auth-submit-btn" type="submit"
+            class="w-full py-2.5 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm transition disabled:opacity-60">
+            Iniciar Sesión
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- VISTA PRINCIPAL DE INVENTARIO -->
+  <section id="app-view" class="hidden min-h-screen flex flex-col">
+    <!-- Cabecera -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9"></circle>
+              <circle cx="12" cy="12" r="2.5"></circle>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-xl font-bold text-slate-900 leading-tight">Inventario</h1>
+            <p id="user-email-label" class="text-xs text-slate-500 truncate max-w-[200px] sm:max-w-xs"></p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+          <button id="btn-open-create" type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
+            <span>+ Nuevo Blu-ray</span>
+          </button>
+
+          <button id="btn-export-csv" type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-sm font-medium transition">
+            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+            </svg>
+            <span>Exportar CSV</span>
+          </button>
+
+          <button id="btn-logout" type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition">
+            <span>Cerrar Sesión</span>
+          </button>
+
+          <!-- Indicador / Campana Notificación: Sin stock -->
+          <div class="relative">
+            <button id="btn-out-of-stock" type="button" title="Ver productos sin stock"
+              class="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs sm:text-sm font-semibold transition">
+              <svg class="w-4 h-4 text-red-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+              </svg>
+              <span class="hidden sm:inline">Notificación: Sin stock</span>
+              <span id="out-of-stock-count" class="inline-flex items-center justify-center min-w-[1.35rem] h-5 px-1.5 rounded-full bg-red-600 text-white text-xs font-bold">0</span>
+            </button>
+
+            <!-- Dropdown de productos agotados -->
+            <div id="out-of-stock-dropdown" class="hidden absolute right-0 mt-2 w-72 sm:w-80 bg-white rounded-xl shadow-xl border border-slate-200 z-40 overflow-hidden">
+              <div class="px-4 py-2.5 bg-red-50 border-b border-red-100 flex items-center justify-between">
+                <span class="text-xs font-bold text-red-800 uppercase tracking-wide">Productos Agotados</span>
+                <button id="btn-filter-out-of-stock" type="button" class="text-xs font-semibold text-red-600 hover:underline">Filtrar lista</button>
+              </div>
+              <div id="out-of-stock-list" class="max-h-64 overflow-y-auto divide-y divide-slate-100 text-sm"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Contenido Principal -->
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1">
+      <!-- Barra de Herramientas -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 mb-6 shadow-sm space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <!-- Pestañas Inventario General / Productos en Reserva -->
+          <div class="inline-flex rounded-lg bg-slate-100 p-1 self-start">
+            <button type="button" data-view-tab="general"
+              class="view-tab-btn px-4 py-2 rounded-md text-sm font-semibold bg-white text-indigo-600 shadow-sm transition">
+              Inventario General
+            </button>
+            <button type="button" data-view-tab="reservas"
+              class="view-tab-btn px-4 py-2 rounded-md text-sm font-semibold text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-2">
+              <span>Productos en Reserva</span>
+              <span id="reserved-tab-count" class="px-1.5 py-0.5 text-xs rounded-full bg-amber-100 text-amber-800 font-bold">0</span>
+            </button>
+          </div>
+
+          <!-- Buscador en tiempo real -->
+          <div class="relative w-full lg:w-96">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+            </svg>
+            <input id="search-input" type="search" placeholder="Buscar por Nombre o Código (ej. BD-001)..."
+              class="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+          </div>
+        </div>
+
+        <!-- Filtro por Categoría -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+          <div class="flex flex-wrap items-center gap-1.5" id="category-filters">
+            <span class="text-xs font-semibold text-slate-500 mr-1">Categoría:</span>
+            <button type="button" data-category="Todos" class="cat-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-indigo-600 text-white transition">Todos</button>
+            <button type="button" data-category="Custom" class="cat-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Custom</button>
+            <button type="button" data-category="Original" class="cat-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Original</button>
+            <button type="button" data-category="Colecciones" class="cat-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Colecciones</button>
+            <button type="button" data-category="Películas" class="cat-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Películas</button>
+          </div>
+
+          <div class="flex items-center gap-3 text-xs text-slate-500">
+            <button id="btn-clear-stock-filter" type="button" class="hidden px-2.5 py-1 rounded-md bg-red-100 text-red-700 font-semibold hover:bg-red-200">
+              Filtro: Solo Sin Stock ✕
+            </button>
+            <span id="results-summary">0 productos</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Estado de Carga / Vacío -->
+      <div id="loading-state" class="hidden py-16 text-center text-slate-500 text-sm">
+        Cargando inventario...
+      </div>
+
+      <div id="empty-state" class="hidden bg-white rounded-xl border border-dashed border-slate-300 py-14 px-4 text-center">
+        <p class="text-slate-600 font-medium">No se encontraron Blu-rays con los filtros actuales.</p>
+        <p class="text-slate-400 text-xs mt-1">Prueba ajustando la búsqueda o registra un nuevo producto.</p>
+      </div>
+
+      <!-- Listado de Productos -->
+      <div id="products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></div>
+    </main>
+  </section>
+
+  <!-- MODAL CREAR NUEVO BLU-RAY -->
+  <div id="create-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full max-h-[92vh] overflow-y-auto">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-10">
+        <h2 class="text-lg font-bold text-slate-900">Nuevo Blu-ray</h2>
+        <button type="button" id="btn-close-create" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+      </div>
+
+      <form id="create-form" class="p-6 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="new-codigo" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Código / Clave *</label>
+            <input id="new-codigo" type="text" required placeholder="BD-001"
+              class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="new-categoria" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Categoría *</label>
+            <select id="new-categoria" required
+              class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Custom">Custom</option>
+              <option value="Original">Original</option>
+              <option value="Colecciones">Colecciones</option>
+              <option value="Películas">Películas</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="new-nombre" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nombre del Anime *</label>
+          <input id="new-nombre" type="text" required placeholder="Ej. Neon Genesis Evangelion - Edición Completa"
+            class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label for="new-precio" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Precio Venta *</label>
+            <input id="new-precio" type="number" step="0.01" min="0" required placeholder="450.00"
+              class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="new-cantidad" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Stock Inicial *</label>
+            <input id="new-cantidad" type="number" min="0" step="1" required value="1"
+              class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="new-reservada" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Reservados</label>
+            <input id="new-reservada" type="number" min="0" step="1" value="0"
+              class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div>
+          <label for="new-imagen-url" class="block text-xs font-semibold text-slate-600 uppercase mb-1">URL de Portada (imagen_url)</label>
+          <input id="new-imagen-url" type="url" placeholder="https://ejemplo.com/portada.jpg"
+            class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <div class="mt-2 flex items-center gap-3">
+            <img id="new-imagen-preview" alt="Vista previa" class="w-14 h-20 object-cover rounded-lg border border-slate-200 bg-slate-100" />
+            <span class="text-xs text-slate-400">Vista previa de la portada externa (usa respaldo automático si falla).</span>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-200 flex justify-end gap-2">
+          <button type="button" id="btn-cancel-create" class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            Cancelar
+          </button>
+          <button id="btn-submit-create" type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm disabled:opacity-60">
+            Guardar Blu-ray
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL DE DETALLES Y ACCIONES -->
+  <div id="detail-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full max-h-[92vh] overflow-y-auto">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-10">
+        <div>
+          <span id="detail-codigo-badge" class="inline-block px-2.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-mono text-xs font-bold"></span>
+          <h2 id="detail-title" class="text-lg font-bold text-slate-900 mt-1">Detalles del Producto</h2>
+        </div>
+        <button type="button" id="btn-close-detail" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+      </div>
+
+      <div class="p-6 space-y-6">
+        <!-- Info Principal + Portada + QR -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5 items-start">
+          <div class="md:col-span-1">
+            <img id="detail-image" alt="Portada Blu-ray" class="w-full aspect-[3/4] object-cover rounded-xl border border-slate-200 bg-slate-100 shadow-sm" />
+          </div>
+
+          <div class="md:col-span-2 space-y-4">
+            <div class="grid grid-cols-2 gap-3 text-sm bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
+              <div>
+                <span class="block text-xs text-slate-500">Clave / Código</span>
+                <span id="detail-codigo" class="font-mono font-bold text-slate-900"></span>
+              </div>
+              <div>
+                <span class="block text-xs text-slate-500">Categoría</span>
+                <span id="detail-categoria" class="font-semibold text-slate-900"></span>
+              </div>
+              <div>
+                <span class="block text-xs text-slate-500">Precio de Venta</span>
+                <span id="detail-precio" class="font-bold text-indigo-600 text-base"></span>
+              </div>
+              <div>
+                <span class="block text-xs text-slate-500">Estado de Stock</span>
+                <span id="detail-stock-badge" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold mt-0.5"></span>
+              </div>
+              <div>
+                <span class="block text-xs text-slate-500">Disponibles</span>
+                <span id="detail-disponible" class="font-bold text-slate-900 text-base">0</span>
+              </div>
+              <div>
+                <span class="block text-xs text-slate-500">En Reserva</span>
+                <span id="detail-reservada" class="font-bold text-amber-600 text-base">0</span>
+              </div>
+            </div>
+
+            <!-- Generador QR dinámico -->
+            <div class="flex items-center gap-4 p-3.5 rounded-xl border border-slate-200 bg-white">
+              <div id="detail-qr" class="p-2 bg-white border border-slate-200 rounded-lg shrink-0"></div>
+              <div class="space-y-1.5">
+                <p class="text-xs font-bold text-slate-700 uppercase tracking-wide">Código QR de Etiqueta</p>
+                <p class="text-xs text-slate-500">Generado dinámicamente desde la clave <span id="detail-qr-code-text" class="font-mono font-semibold text-slate-700"></span>.</p>
+                <button id="btn-download-qr" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+                  Descargar QR
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Editar datos del producto (desplegable) -->
+        <details id="edit-details-panel" class="rounded-xl border border-slate-200 bg-slate-50/70">
+          <summary class="px-4 py-2.5 cursor-pointer text-xs font-bold text-slate-700 uppercase tracking-wide select-none">
+            Editar información del producto
+          </summary>
+          <form id="edit-product-form" class="p-4 pt-2 space-y-3 border-t border-slate-200">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Código</label>
+                <input id="edit-codigo" type="text" required class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm bg-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Categoría</label>
+                <select id="edit-categoria" required class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm bg-white">
+                  <option value="Custom">Custom</option>
+                  <option value="Original">Original</option>
+                  <option value="Colecciones">Colecciones</option>
+                  <option value="Películas">Películas</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Nombre</label>
+                <input id="edit-nombre" type="text" required class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm bg-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Precio Venta</label>
+                <input id="edit-precio" type="number" step="0.01" min="0" required class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm bg-white" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">URL de Portada (imagen_url)</label>
+              <input id="edit-imagen-url" type="url" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm bg-white" />
+            </div>
+            <div class="flex justify-end">
+              <button type="submit" id="btn-save-edit" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold">
+                Guardar Datos
+              </button>
+            </div>
+          </form>
+        </details>
+
+        <!-- Ajuste manual de cantidad -->
+        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div class="flex-1">
+            <label for="manual-qty-input" class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
+              Ajuste Manual de Cantidad Disponible
+            </label>
+            <input id="manual-qty-input" type="number" min="0" step="1"
+              class="w-full sm:w-40 px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <button id="btn-save-qty" type="button"
+            class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition disabled:opacity-50">
+            Guardar Ajuste
+          </button>
+        </div>
+
+        <!-- Acciones rápidas: Reserva, Venta y Eliminar -->
+        <div class="pt-3 border-t border-slate-200 space-y-3">
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <button id="btn-action-reserve" type="button"
+              class="flex-1 px-4 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
+              Reserva (-1 Disp. / +1 Res.)
+            </button>
+
+            <div class="flex-1 flex flex-col gap-1.5">
+              <div id="sale-source-wrapper" class="hidden">
+                <select id="sale-source-select" class="w-full px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-900 text-xs font-semibold">
+                  <option value="disponible">Venta desde Disponible (-1 Disp.)</option>
+                  <option value="reservada">Venta de Apartado (-1 Res.)</option>
+                </select>
+              </div>
+              <button id="btn-action-sale" type="button"
+                class="w-full px-4 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
+                Venta (-1)
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-2">
+            <span class="text-xs text-slate-400">Los cambios se sincronizan en tiempo real con Supabase.</span>
+            <button id="btn-action-delete" type="button"
+              class="px-3.5 py-2 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold transition">
+              Eliminar Producto
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CONFIRMACIÓN ELIMINAR -->
+  <div id="confirm-delete-modal" class="hidden fixed inset-0 z-[60] bg-slate-900/70 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-sm w-full p-6 space-y-4">
+      <h3 class="text-base font-bold text-slate-900">¿Eliminar este Blu-ray?</h3>
+      <p id="confirm-delete-text" class="text-sm text-slate-600"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="btn-cancel-delete" type="button" class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">
+          Cancelar
+        </button>
+        <button id="btn-confirm-delete" type="button" class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-semibold">
+          Sí, eliminar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURACIÓN DE SUPABASE (Pega aquí tus credenciales de tu proyecto)
+    // =========================================================================
+    const SUPABASE_URL = 'https://dqzxxwnkkoiefkwxtnnt.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_A5xg0HFbDVuHAzooqQXaoQ_qGntxdnL';
+    // =========================================================================
+
+    const FALLBACK_IMAGE =
+      "data:image/svg+xml;utf8," +
+      encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400" viewBox="0 0 300 400">
+          <rect width="300" height="400" fill="#e2e8f0"/>
+          <circle cx="150" cy="165" r="56" fill="#cbd5e1" stroke="#94a3b8" stroke-width="6"/>
+          <circle cx="150" cy="165" r="16" fill="#e2e8f0" stroke="#94a3b8" stroke-width="4"/>
+          <text x="150" y="265" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="bold" fill="#64748b">SIN PORTADA</text>
+          <text x="150" y="288" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#94a3b8">Anime Blu-ray</text>
+        </svg>`
+      );
+
+    const isConfigured =
+      SUPABASE_URL.startsWith('https://') &&
+      !SUPABASE_URL.includes('TU-PROYECTO') &&
+      !SUPABASE_ANON_KEY.includes('TU-SUPABASE-ANON-KEY');
+
+    const supabaseClient = isConfigured
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    // Estado de la aplicación
+    const state = {
+      session: null,
+      authMode: 'login', // 'login' | 'register'
+      products: [],
+      search: '',
+      category: 'Todos',
+      viewTab: 'general', // 'general' | 'reservas'
+      onlyOutOfStock: false,
+      selectedProductId: null,
+      realtimeChannel: null,
+    };
+
+    // Referencias DOM
+    const el = {
+      authView: document.getElementById('auth-view'),
+      appView: document.getElementById('app-view'),
+      configWarning: document.getElementById('config-warning'),
+      tabLogin: document.getElementById('tab-login'),
+      tabRegister: document.getElementById('tab-register'),
+      authForm: document.getElementById('auth-form'),
+      authEmail: document.getElementById('auth-email'),
+      authPassword: document.getElementById('auth-password'),
+      authMessage: document.getElementById('auth-message'),
+      authSubmitBtn: document.getElementById('auth-submit-btn'),
+
+      userEmailLabel: document.getElementById('user-email-label'),
+      btnLogout: document.getElementById('btn-logout'),
+      btnOpenCreate: document.getElementById('btn-open-create'),
+      btnExportCsv: document.getElementById('btn-export-csv'),
+      btnOutOfStock: document.getElementById('btn-out-of-stock'),
+      outOfStockCount: document.getElementById('out-of-stock-count'),
+      outOfStockDropdown: document.getElementById('out-of-stock-dropdown'),
+      outOfStockList: document.getElementById('out-of-stock-list'),
+      btnFilterOutOfStock: document.getElementById('btn-filter-out-of-stock'),
+      btnClearStockFilter: document.getElementById('btn-clear-stock-filter'),
+
+      searchInput: document.getElementById('search-input'),
+      reservedTabCount: document.getElementById('reserved-tab-count'),
+      resultsSummary: document.getElementById('results-summary'),
+      loadingState: document.getElementById('loading-state'),
+      emptyState: document.getElementById('empty-state'),
+      productsGrid: document.getElementById('products-grid'),
+
+      createModal: document.getElementById('create-modal'),
+      createForm: document.getElementById('create-form'),
+      btnCloseCreate: document.getElementById('btn-close-create'),
+      btnCancelCreate: document.getElementById('btn-cancel-create'),
+      btnSubmitCreate: document.getElementById('btn-submit-create'),
+      newCodigo: document.getElementById('new-codigo'),
+      newCategoria: document.getElementById('new-categoria'),
+      newNombre: document.getElementById('new-nombre'),
+      newPrecio: document.getElementById('new-precio'),
+      newCantidad: document.getElementById('new-cantidad'),
+      newReservada: document.getElementById('new-reservada'),
+      newImagenUrl: document.getElementById('new-imagen-url'),
+      newImagenPreview: document.getElementById('new-imagen-preview'),
+
+      detailModal: document.getElementById('detail-modal'),
+      btnCloseDetail: document.getElementById('btn-close-detail'),
+      detailCodigoBadge: document.getElementById('detail-codigo-badge'),
+      detailTitle: document.getElementById('detail-title'),
+      detailImage: document.getElementById('detail-image'),
+      detailCodigo: document.getElementById('detail-codigo'),
+      detailCategoria: document.getElementById('detail-categoria'),
+      detailPrecio: document.getElementById('detail-precio'),
+      detailStockBadge: document.getElementById('detail-stock-badge'),
+      detailDisponible: document.getElementById('detail-disponible'),
+      detailReservada: document.getElementById('detail-reservada'),
+      detailQr: document.getElementById('detail-qr'),
+      detailQrCodeText: document.getElementById('detail-qr-code-text'),
+      btnDownloadQr: document.getElementById('btn-download-qr'),
+
+      editDetailsPanel: document.getElementById('edit-details-panel'),
+      editProductForm: document.getElementById('edit-product-form'),
+      editCodigo: document.getElementById('edit-codigo'),
+      editCategoria: document.getElementById('edit-categoria'),
+      editNombre: document.getElementById('edit-nombre'),
+      editPrecio: document.getElementById('edit-precio'),
+      editImagenUrl: document.getElementById('edit-imagen-url'),
+      btnSaveEdit: document.getElementById('btn-save-edit'),
+
+      manualQtyInput: document.getElementById('manual-qty-input'),
+      btnSaveQty: document.getElementById('btn-save-qty'),
+      btnActionReserve: document.getElementById('btn-action-reserve'),
+      saleSourceWrapper: document.getElementById('sale-source-wrapper'),
+      saleSourceSelect: document.getElementById('sale-source-select'),
+      btnActionSale: document.getElementById('btn-action-sale'),
+      btnActionDelete: document.getElementById('btn-action-delete'),
+
+      confirmDeleteModal: document.getElementById('confirm-delete-modal'),
+      confirmDeleteText: document.getElementById('confirm-delete-text'),
+      btnCancelDelete: document.getElementById('btn-cancel-delete'),
+      btnConfirmDelete: document.getElementById('btn-confirm-delete'),
+      toastContainer: document.getElementById('toast-container'),
+    };
+
+    // Utilidades
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function handleImageError(img) {
+      img.onerror = null;
+      img.src = FALLBACK_IMAGE;
+    }
+    window.handleImageError = handleImageError;
+
+    function safeImageUrl(url) {
+      if (!url || typeof url !== 'string') return FALLBACK_IMAGE;
+      const trimmed = url.trim();
+      if (/^https?:\/\//i.test(trimmed)) return trimmed;
+      return FALLBACK_IMAGE;
+    }
+
+    function formatCurrency(val) {
+      const num = Number(val) || 0;
+      return new Intl.NumberFormat('es-MX', {
+        style: 'currency',
+        currency: 'MXN',
+        minimumFractionDigits: 2,
+      }).format(num);
+    }
+
+    function getStockBadge(qty) {
+      const n = Number(qty) || 0;
+      if (n <= 0) {
+        return { label: 'Sin stock', classes: 'bg-red-100 text-red-700 border border-red-200' };
+      }
+      if (n <= 3) {
+        return { label: 'Stock bajo', classes: 'bg-amber-100 text-amber-800 border border-amber-200' };
+      }
+      return { label: 'Disponible', classes: 'bg-emerald-100 text-emerald-700 border border-emerald-200' };
+    }
+
+    function showToast(message, type = 'success') {
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-red-600 text-white',
+        info: 'bg-slate-800 text-white',
+      };
+      const div = document.createElement('div');
+      div.className = `${colors[type] || colors.info} pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-sm font-medium transition-opacity duration-300`;
+      div.textContent = message;
+      el.toastContainer.appendChild(div);
+      setTimeout(() => {
+        div.classList.add('opacity-0');
+        setTimeout(() => div.remove(), 300);
+      }, 3200);
+    }
+
+    function showAuthMessage(message, isError = true) {
+      el.authMessage.textContent = message;
+      el.authMessage.className = isError
+        ? 'text-xs rounded-lg p-3 bg-red-50 text-red-700 border border-red-200'
+        : 'text-xs rounded-lg p-3 bg-emerald-50 text-emerald-700 border border-emerald-200';
+      el.authMessage.classList.remove('hidden');
+    }
+
+    // Autenticación
+    function setAuthMode(mode) {
+      state.authMode = mode;
+      el.authMessage.classList.add('hidden');
+      if (mode === 'login') {
+        el.tabLogin.className = 'flex-1 py-2 text-sm font-semibold rounded-md bg-white text-indigo-600 shadow-sm transition';
+        el.tabRegister.className = 'flex-1 py-2 text-sm font-semibold rounded-md text-slate-600 hover:text-slate-900 transition';
+        el.authSubmitBtn.textContent = 'Iniciar Sesión';
+        el.authPassword.setAttribute('autocomplete', 'current-password');
+      } else {
+        el.tabRegister.className = 'flex-1 py-2 text-sm font-semibold rounded-md bg-white text-indigo-600 shadow-sm transition';
+        el.tabLogin.className = 'flex-1 py-2 text-sm font-semibold rounded-md text-slate-600 hover:text-slate-900 transition';
+        el.authSubmitBtn.textContent = 'Crear Cuenta';
+        el.authPassword.setAttribute('autocomplete', 'new-password');
+      }
+    }
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      if (!supabaseClient) {
+        showAuthMessage('Primero debes pegar tu SUPABASE_URL y SUPABASE_ANON_KEY en el archivo index.html.');
+        return;
+      }
+
+      const email = el.authEmail.value.trim();
+      const password = el.authPassword.value;
+      el.authSubmitBtn.disabled = true;
+      el.authMessage.classList.add('hidden');
+
+      try {
+        if (state.authMode === 'login') {
+          const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          showToast('Sesión iniciada correctamente');
+        } else {
+          const { data, error } = await supabaseClient.auth.signUp({ email, password });
+          if (error) throw error;
+          if (!data.session) {
+            showAuthMessage('Cuenta creada. Revisa tu correo para confirmar la cuenta antes de iniciar sesión.', false);
+          } else {
+            showToast('Cuenta registrada e iniciada');
+          }
+        }
+      } catch (err) {
+        showAuthMessage(err.message || 'Error de autenticación');
+      } finally {
+        el.authSubmitBtn.disabled = false;
+      }
+    }
+
+    async function handleLogout() {
+      if (!supabaseClient) return;
+      await supabaseClient.auth.signOut();
+      showToast('Sesión cerrada', 'info');
+    }
+
+    function updateAuthUI(session) {
+      state.session = session;
+      if (session) {
+        el.authView.classList.add('hidden');
+        el.appView.classList.remove('hidden');
+        el.userEmailLabel.textContent = session.user?.email || 'Administrador';
+        loadProducts();
+        subscribeRealtime();
+      } else {
+        unsubscribeRealtime();
+        state.products = [];
+        closeDetailModal();
+        closeCreateModal();
+        el.appView.classList.add('hidden');
+        el.authView.classList.remove('hidden');
+      }
+    }
+
+    // Supabase Data & Realtime
+    async function loadProducts() {
+      if (!supabaseClient || !state.session) return;
+      el.loadingState.classList.remove('hidden');
+      el.emptyState.classList.add('hidden');
+
+      const { data, error } = await supabaseClient
+        .from('productos')
+        .select('*')
+        .order('codigo', { ascending: true });
+
+      el.loadingState.classList.add('hidden');
+
+      if (error) {
+        showToast('Error al cargar productos: ' + error.message, 'error');
+        return;
+      }
+
+      state.products = data || [];
+      renderAll();
+    }
+
+    function subscribeRealtime() {
+      if (!supabaseClient || state.realtimeChannel) return;
+      state.realtimeChannel = supabaseClient
+        .channel('productos-realtime')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'productos' }, () => {
+          loadProducts();
+        })
+        .subscribe();
+    }
+
+    function unsubscribeRealtime() {
+      if (supabaseClient && state.realtimeChannel) {
+        supabaseClient.removeChannel(state.realtimeChannel);
+        state.realtimeChannel = null;
+      }
+    }
+
+    // Filtrado y Renderizado
+    function getFilteredProducts() {
+      const q = state.search.trim().toLowerCase();
+      return state.products.filter((p) => {
+        if (state.viewTab === 'reservas' && (Number(p.cantidad_reservada) || 0) <= 0) return false;
+        if (state.onlyOutOfStock && (Number(p.cantidad_disponible) || 0) > 0) return false;
+        if (state.category !== 'Todos' && p.categoria !== state.category) return false;
+        if (q) {
+          const matchName = (p.nombre || '').toLowerCase().includes(q);
+          const matchCode = (p.codigo || '').toLowerCase().includes(q);
+          if (!matchName && !matchCode) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderNotifications() {
+      const outOfStock = state.products.filter((p) => (Number(p.cantidad_disponible) || 0) === 0);
+      el.outOfStockCount.textContent = outOfStock.length;
+
+      if (outOfStock.length === 0) {
+        el.outOfStockList.innerHTML = '<p class="p-4 text-xs text-slate-500 text-center">No hay productos agotados.</p>';
+      } else {
+        el.outOfStockList.innerHTML = outOfStock
+          .map(
+            (p) => `
+            <button type="button" data-open-detail="${escapeHtml(p.id)}"
+              class="w-full text-left px-4 py-2.5 hover:bg-slate-50 flex items-center justify-between gap-2 transition">
+              <div class="min-w-0">
+                <p class="text-xs font-mono font-bold text-slate-500">${escapeHtml(p.codigo)}</p>
+                <p class="text-xs font-semibold text-slate-800 truncate">${escapeHtml(p.nombre)}</p>
+              </div>
+              <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700">Sin stock</span>
+            </button>`
+          )
+          .join('');
+      }
+
+      const reservedCount = state.products.filter((p) => (Number(p.cantidad_reservada) || 0) > 0).length;
+      el.reservedTabCount.textContent = reservedCount;
+
+      el.btnClearStockFilter.classList.toggle('hidden', !state.onlyOutOfStock);
+    }
+
+    function renderProducts() {
+      const list = getFilteredProducts();
+      el.resultsSummary.textContent = `${list.length} ${list.length === 1 ? 'producto' : 'productos'}`;
+
+      if (list.length === 0) {
+        el.productsGrid.innerHTML = '';
+        el.emptyState.classList.remove('hidden');
+        return;
+      }
+
+      el.emptyState.classList.add('hidden');
+      el.productsGrid.innerHTML = list
+        .map((p, index) => {
+          const badge = getStockBadge(p.cantidad_disponible);
+          const reserved = Number(p.cantidad_reservada) || 0;
+          const imgUrl = safeImageUrl(p.imagen_url);
+          return `
+            <article class="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition overflow-hidden flex flex-col">
+              <div class="relative aspect-[4/5] bg-slate-100 overflow-hidden">
+                <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(p.nombre)}"
+                  onerror="handleImageError(this)"
+                  class="w-full h-full object-cover" loading="lazy" />
+                <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-slate-900/80 text-white text-xs font-bold">
+                  #${index + 1}
+                </span>
+                <span class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full text-xs font-bold shadow-sm ${badge.classes}">
+                  ${badge.label} (${Number(p.cantidad_disponible) || 0})
+                </span>
+                ${
+                  reserved > 0
+                    ? `<span class="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500 text-white shadow-sm">
+                        Reservados: ${reserved}
+                      </span>`
+                    : ''
+                }
+              </div>
+
+              <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+                <div>
+                  <div class="flex items-center justify-between gap-2 mb-1">
+                    <span class="font-mono text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">${escapeHtml(p.codigo)}</span>
+                    <span class="text-xs font-medium text-slate-500">${escapeHtml(p.categoria)}</span>
+                  </div>
+                  <h3 class="font-bold text-slate-900 text-sm line-clamp-2" title="${escapeHtml(p.nombre)}">${escapeHtml(p.nombre)}</h3>
+                </div>
+
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                  <div>
+                    <span class="block text-[11px] text-slate-400 uppercase font-semibold">Precio</span>
+                    <span class="text-base font-extrabold text-slate-900">${formatCurrency(p.precio_venta)}</span>
+                  </div>
+                  <button type="button" data-open-detail="${escapeHtml(p.id)}"
+                    class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition">
+                    Ver Detalles
+                  </button>
+                </div>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+    }
+
+    function renderAll() {
+      renderNotifications();
+      renderProducts();
+      if (state.selectedProductId && !el.detailModal.classList.contains('hidden')) {
+        const current = state.products.find((p) => p.id === state.selectedProductId);
+        if (current) populateDetailModal(current);
+        else closeDetailModal();
+      }
+    }
+
+    // Modal Crear Producto
+    function openCreateModal() {
+      el.createForm.reset();
+      el.newCantidad.value = 1;
+      el.newReservada.value = 0;
+      el.newImagenPreview.src = FALLBACK_IMAGE;
+      el.createModal.classList.remove('hidden');
+      el.newCodigo.focus();
+    }
+
+    function closeCreateModal() {
+      el.createModal.classList.add('hidden');
+    }
+
+    async function handleCreateProduct(e) {
+      e.preventDefault();
+      if (!supabaseClient) return;
+
+      el.btnSubmitCreate.disabled = true;
+      const payload = {
+        codigo: el.newCodigo.value.trim(),
+        nombre: el.newNombre.value.trim(),
+        categoria: el.newCategoria.value,
+        precio_venta: Number(el.newPrecio.value) || 0,
+        cantidad_disponible: Math.max(0, parseInt(el.newCantidad.value, 10) || 0),
+        cantidad_reservada: Math.max(0, parseInt(el.newReservada.value, 10) || 0),
+        imagen_url: el.newImagenUrl.value.trim() || null,
+      };
+
+      const { data, error } = await supabaseClient
+        .from('productos')
+        .insert([payload])
+        .select()
+        .single();
+
+      el.btnSubmitCreate.disabled = false;
+
+      if (error) {
+        showToast('Error al registrar: ' + error.message, 'error');
+        return;
+      }
+
+      if (data) {
+        state.products.push(data);
+        state.products.sort((a, b) => a.codigo.localeCompare(b.codigo));
+        renderAll();
+      }
+      closeCreateModal();
+      showToast('Blu-ray registrado correctamente');
+    }
+
+    // Modal Detalles y Acciones
+    function renderQRCode(codigo) {
+      el.detailQr.innerHTML = '';
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(el.detailQr, {
+          text: codigo || 'SIN-CODIGO',
+          width: 112,
+          height: 112,
+          colorDark: '#0f172a',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M,
+        });
+      } else {
+        el.detailQr.textContent = 'QR no disponible';
+      }
+    }
+
+    function populateDetailModal(product) {
+      const disponible = Number(product.cantidad_disponible) || 0;
+      const reservada = Number(product.cantidad_reservada) || 0;
+      const badge = getStockBadge(disponible);
+
+      el.detailCodigoBadge.textContent = product.codigo;
+      el.detailTitle.textContent = product.nombre;
+      el.detailCodigo.textContent = product.codigo;
+      el.detailCategoria.textContent = product.categoria;
+      el.detailPrecio.textContent = formatCurrency(product.precio_venta);
+      el.detailDisponible.textContent = disponible;
+      el.detailReservada.textContent = reservada;
+      el.detailStockBadge.textContent = badge.label;
+      el.detailStockBadge.className = `inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold mt-0.5 ${badge.classes}`;
+
+      el.detailImage.onerror = () => {
+        el.detailImage.onerror = null;
+        el.detailImage.src = FALLBACK_IMAGE;
+      };
+      el.detailImage.src = safeImageUrl(product.imagen_url);
+
+      el.detailQrCodeText.textContent = product.codigo;
+      renderQRCode(product.codigo);
+
+      el.manualQtyInput.value = disponible;
+
+      // Formulario de edición
+      el.editCodigo.value = product.codigo || '';
+      el.editCategoria.value = product.categoria || 'Original';
+      el.editNombre.value = product.nombre || '';
+      el.editPrecio.value = product.precio_venta ?? 0;
+      el.editImagenUrl.value = product.imagen_url || '';
+
+      // Controles Reserva y Venta
+      el.btnActionReserve.disabled = disponible <= 0;
+
+      if (reservada > 0) {
+        el.saleSourceWrapper.classList.remove('hidden');
+        el.saleSourceSelect.options[0].disabled = disponible <= 0;
+        el.saleSourceSelect.options[1].disabled = reservada <= 0;
+        if (disponible <= 0) {
+          el.saleSourceSelect.value = 'reservada';
+        } else if (el.saleSourceSelect.value !== 'reservada') {
+          el.saleSourceSelect.value = 'disponible';
+        }
+      } else {
+        el.saleSourceWrapper.classList.add('hidden');
+        el.saleSourceSelect.value = 'disponible';
+      }
+
+      el.btnActionSale.disabled = disponible <= 0 && reservada <= 0;
+    }
+
+    function openDetailModal(productId) {
+      const product = state.products.find((p) => p.id === productId);
+      if (!product) return;
+      state.selectedProductId = productId;
+      el.editDetailsPanel.open = false;
+      populateDetailModal(product);
+      el.detailModal.classList.remove('hidden');
+      el.outOfStockDropdown.classList.add('hidden');
+    }
+
+    function closeDetailModal() {
+      state.selectedProductId = null;
+      el.detailModal.classList.add('hidden');
+      el.confirmDeleteModal.classList.add('hidden');
+    }
+
+    async function updateProductInSupabase(productId, updates, successMsg) {
+      if (!supabaseClient) return;
+      const { data, error } = await supabaseClient
+        .from('productos')
+        .update(updates)
+        .eq('id', productId)
+        .select()
+        .single();
+
+      if (error) {
+        showToast('Error al actualizar: ' + error.message, 'error');
+        return null;
+      }
+
+      const idx = state.products.findIndex((p) => p.id === productId);
+      if (idx !== -1 && data) {
+        state.products[idx] = data;
+        state.products.sort((a, b) => a.codigo.localeCompare(b.codigo));
+      }
+      renderAll();
+      if (successMsg) showToast(successMsg);
+      return data;
+    }
+
+    async function handleSaveManualQty() {
+      const product = state.products.find((p) => p.id === state.selectedProductId);
+      if (!product) return;
+      const newQty = Math.max(0, parseInt(el.manualQtyInput.value, 10) || 0);
+      el.btnSaveQty.disabled = true;
+      await updateProductInSupabase(
+        product.id,
+        { cantidad_disponible: newQty },
+        `Stock actualizado a ${newQty}`
+      );
+      el.btnSaveQty.disabled = false;
+    }
+
+    async function handleEditProductSubmit(e) {
+      e.preventDefault();
+      const product = state.products.find((p) => p.id === state.selectedProductId);
+      if (!product) return;
+      el.btnSaveEdit.disabled = true;
+      await updateProductInSupabase(
+        product.id,
+        {
+          codigo: el.editCodigo.value.trim(),
+          categoria: el.editCategoria.value,
+          nombre: el.editNombre.value.trim(),
+          precio_venta: Number(el.editPrecio.value) || 0,
+          imagen_url: el.editImagenUrl.value.trim() || null,
+        },
+        'Datos del producto actualizados'
+      );
+      el.btnSaveEdit.disabled = false;
+      el.editDetailsPanel.open = false;
+    }
+
+    async function handleReserveAction() {
+      const product = state.products.find((p) => p.id === state.selectedProductId);
+      if (!product) return;
+      const disp = Number(product.cantidad_disponible) || 0;
+      const res = Number(product.cantidad_reservada) || 0;
+      if (disp <= 0) {
+        showToast('No hay stock disponible para reservar', 'error');
+        return;
+      }
+      el.btnActionReserve.disabled = true;
+      await updateProductInSupabase(
+        product.id,
+        {
+          cantidad_disponible: disp - 1,
+          cantidad_reservada: res + 1,
+        },
+        'Reserva registrada (-1 disponible, +1 reservado)'
+      );
+    }
+
+    async function handleSaleAction() {
+      const product = state.products.find((p) => p.id === state.selectedProductId);
+      if (!product) return;
+      const disp = Number(product.cantidad_disponible) || 0;
+      const res = Number(product.cantidad_reservada) || 0;
+      const source = res > 0 ? el.saleSourceSelect.value : 'disponible';
+
+      if (source === 'reservada') {
+        if (res <= 0) {
+          showToast('No hay unidades reservadas para descontar', 'error');
+          return;
+        }
+        el.btnActionSale.disabled = true;
+        await updateProductInSupabase(
+          product.id,
+          { cantidad_reservada: res - 1 },
+          'Venta de apartado completada (-1 reservado)'
+        );
+      } else {
+        if (disp <= 0) {
+          showToast('No hay stock disponible para vender', 'error');
+          return;
+        }
+        el.btnActionSale.disabled = true;
+        await updateProductInSupabase(
+          product.id,
+          { cantidad_disponible: disp - 1 },
+          'Venta registrada (-1 disponible)'
+        );
+      }
+    }
+
+    function openDeleteConfirm() {
+      const product = state.products.find((p) => p.id === state.selectedProductId);
+      if (!product) return;
+      el.confirmDeleteText.textContent = `Se eliminará permanentemente "${product.nombre}" (${product.codigo}). Esta acción no se puede deshacer.`;
+      el.confirmDeleteModal.classList.remove('hidden');
+    }
+
+    async function handleConfirmDelete() {
+      const product = state.products.find((p) => p.id === state.selectedProductId);
+      if (!product || !supabaseClient) return;
+
+      el.btnConfirmDelete.disabled = true;
+      const { error } = await supabaseClient.from('productos').delete().eq('id', product.id);
+      el.btnConfirmDelete.disabled = false;
+
+      if (error) {
+        showToast('Error al eliminar: ' + error.message, 'error');
+        return;
+      }
+
+      state.products = state.products.filter((p) => p.id !== product.id);
+      closeDetailModal();
+      renderAll();
+      showToast('Producto eliminado del inventario');
+    }
+
+    // Exportar CSV
+    function exportInventoryToCSV() {
+      if (state.products.length === 0) {
+        showToast('No hay productos para exportar', 'info');
+        return;
+      }
+      const headers = [
+        'ID',
+        'Codigo',
+        'Nombre',
+        'Categoria',
+        'Precio_Venta',
+        'Cantidad_Disponible',
+        'Cantidad_Reservada',
+        'Imagen_URL',
+      ];
+      const csvEscape = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+      const rows = state.products.map((p) =>
+        [
+          p.id,
+          p.codigo,
+          p.nombre,
+          p.categoria,
+          p.precio_venta,
+          p.cantidad_disponible,
+          p.cantidad_reservada,
+          p.imagen_url || '',
+        ]
+          .map(csvEscape)
+          .join(',')
+      );
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `inventario_bluray_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      showToast('Respaldo CSV descargado');
+    }
+
+    // Descargar QR
+    function downloadQR() {
+      const product = state.products.find((p) => p.id === state.selectedProductId);
+      const canvas = el.detailQr.querySelector('canvas');
+      const img = el.detailQr.querySelector('img');
+      let dataUrl = null;
+      if (canvas) dataUrl = canvas.toDataURL('image/png');
+      else if (img && img.src) dataUrl = img.src;
+      if (!dataUrl) return;
+
+      const link = document.createElement('a');
+      link.href = dataUrl;
+      link.download = `QR_${(product?.codigo || 'bluray').replace(/[^a-zA-Z0-9_-]/g, '_')}.png`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    }
+
+    // Event Listeners
+    el.tabLogin.addEventListener('click', () => setAuthMode('login'));
+    el.tabRegister.addEventListener('click', () => setAuthMode('register'));
+    el.authForm.addEventListener('submit', handleAuthSubmit);
+    el.btnLogout.addEventListener('click', handleLogout);
+
+    el.btnOpenCreate.addEventListener('click', openCreateModal);
+    el.btnCloseCreate.addEventListener('click', closeCreateModal);
+    el.btnCancelCreate.addEventListener('click', closeCreateModal);
+    el.createForm.addEventListener('submit', handleCreateProduct);
+    el.newImagenUrl.addEventListener('input', () => {
+      el.newImagenPreview.onerror = () => {
+        el.newImagenPreview.onerror = null;
+        el.newImagenPreview.src = FALLBACK_IMAGE;
+      };
+      el.newImagenPreview.src = safeImageUrl(el.newImagenUrl.value);
+    });
+
+    el.btnExportCsv.addEventListener('click', exportInventoryToCSV);
+
+    el.btnOutOfStock.addEventListener('click', (e) => {
+      e.stopPropagation();
+      el.outOfStockDropdown.classList.toggle('hidden');
+    });
+    document.addEventListener('click', (e) => {
+      if (!el.outOfStockDropdown.contains(e.target) && !el.btnOutOfStock.contains(e.target)) {
+        el.outOfStockDropdown.classList.add('hidden');
+      }
+    });
+    el.btnFilterOutOfStock.addEventListener('click', () => {
+      state.onlyOutOfStock = true;
+      state.viewTab = 'general';
+      updateViewTabsUI();
+      el.outOfStockDropdown.classList.add('hidden');
+      renderAll();
+    });
+    el.btnClearStockFilter.addEventListener('click', () => {
+      state.onlyOutOfStock = false;
+      renderAll();
+    });
+
+    el.searchInput.addEventListener('input', (e) => {
+      state.search = e.target.value;
+      renderProducts();
+    });
+
+    document.querySelectorAll('.cat-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.category = btn.dataset.category;
+        document.querySelectorAll('.cat-btn').forEach((b) => {
+          const active = b.dataset.category === state.category;
+          b.className = active
+            ? 'cat-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-indigo-600 text-white transition'
+            : 'cat-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+        });
+        renderProducts();
+      });
+    });
+
+    function updateViewTabsUI() {
+      document.querySelectorAll('.view-tab-btn').forEach((b) => {
+        const active = b.dataset.viewTab === state.viewTab;
+        b.className = active
+          ? 'view-tab-btn px-4 py-2 rounded-md text-sm font-semibold bg-white text-indigo-600 shadow-sm transition inline-flex items-center gap-2'
+          : 'view-tab-btn px-4 py-2 rounded-md text-sm font-semibold text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-2';
+      });
+    }
+
+    document.querySelectorAll('.view-tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.viewTab = btn.dataset.viewTab;
+        updateViewTabsUI();
+        renderProducts();
+      });
+    });
+
+    // Delegación para abrir detalles desde grid o dropdown
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-open-detail]');
+      if (btn) {
+        openDetailModal(btn.dataset.openDetail);
+      }
+    });
+
+    el.btnCloseDetail.addEventListener('click', closeDetailModal);
+    el.detailModal.addEventListener('click', (e) => {
+      if (e.target === el.detailModal) closeDetailModal();
+    });
+    el.createModal.addEventListener('click', (e) => {
+      if (e.target === el.createModal) closeCreateModal();
+    });
+
+    el.btnSaveQty.addEventListener('click', handleSaveManualQty);
+    el.editProductForm.addEventListener('submit', handleEditProductSubmit);
+    el.btnActionReserve.addEventListener('click', handleReserveAction);
+    el.btnActionSale.addEventListener('click', handleSaleAction);
+    el.btnDownloadQr.addEventListener('click', downloadQR);
+
+    el.btnActionDelete.addEventListener('click', openDeleteConfirm);
+    el.btnCancelDelete.addEventListener('click', () => el.confirmDeleteModal.classList.add('hidden'));
+    el.btnConfirmDelete.addEventListener('click', handleConfirmDelete);
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (!el.confirmDeleteModal.classList.contains('hidden')) {
+        el.confirmDeleteModal.classList.add('hidden');
+      } else if (!el.detailModal.classList.contains('hidden')) {
+        closeDetailModal();
+      } else if (!el.createModal.classList.contains('hidden')) {
+        closeCreateModal();
+      }
+    });
+
+    // Inicialización
+    async function init() {
+      if (!isConfigured) {
+        el.configWarning.classList.remove('hidden');
+        return;
+      }
+
+      const { data } = await supabaseClient.auth.getSession();
+      updateAuthUI(data.session);
+
+      supabaseClient.auth.onAuthStateChange((_event, session) => {
+        updateAuthUI(session);
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>
