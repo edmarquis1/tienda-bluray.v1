@@ -131,6 +131,26 @@
 
     <!-- Contenido Principal -->
     <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1">
+      <!-- Resumen rápido -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+        <div class="bg-white rounded-xl border border-slate-200 px-4 py-3 shadow-sm">
+          <span class="block text-[11px] font-semibold text-slate-400 uppercase">Títulos</span>
+          <span id="stat-total-titles" class="text-lg font-extrabold text-slate-900">0</span>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 px-4 py-3 shadow-sm">
+          <span class="block text-[11px] font-semibold text-slate-400 uppercase">Unidades Disponibles</span>
+          <span id="stat-total-available" class="text-lg font-extrabold text-emerald-600">0</span>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 px-4 py-3 shadow-sm">
+          <span class="block text-[11px] font-semibold text-slate-400 uppercase">En Reserva</span>
+          <span id="stat-total-reserved" class="text-lg font-extrabold text-amber-600">0</span>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 px-4 py-3 shadow-sm">
+          <span class="block text-[11px] font-semibold text-slate-400 uppercase">Valor en Stock</span>
+          <span id="stat-total-value" class="text-lg font-extrabold text-indigo-600">Bs 0,00</span>
+        </div>
+      </div>
+
       <!-- Barra de Herramientas -->
       <div class="bg-white rounded-xl border border-slate-200 p-4 mb-6 shadow-sm space-y-4">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -168,10 +188,21 @@
             <button type="button" data-category="Películas" class="cat-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Películas</button>
           </div>
 
-          <div class="flex items-center gap-3 text-xs text-slate-500">
+          <div class="flex flex-wrap items-center gap-2.5 text-xs text-slate-500">
             <button id="btn-clear-stock-filter" type="button" class="hidden px-2.5 py-1 rounded-md bg-red-100 text-red-700 font-semibold hover:bg-red-200">
               Filtro: Solo Sin Stock ✕
             </button>
+            <select id="sort-select" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="codigo-asc">Orden: Código</option>
+              <option value="nombre-asc">Orden: Nombre A-Z</option>
+              <option value="stock-desc">Orden: Mayor stock</option>
+              <option value="precio-asc">Orden: Menor precio</option>
+              <option value="precio-desc">Orden: Mayor precio</option>
+            </select>
+            <div class="inline-flex rounded-lg bg-slate-100 p-0.5">
+              <button id="btn-view-grid" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-indigo-600 shadow-sm">Tarjetas</button>
+              <button id="btn-view-table" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900">Tabla</button>
+            </div>
             <span id="results-summary">0 productos</span>
           </div>
         </div>
@@ -189,6 +220,22 @@
 
       <!-- Listado de Productos -->
       <div id="products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></div>
+      <div id="products-table-wrapper" class="hidden bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase">
+            <tr>
+              <th class="py-3 px-3">Código</th>
+              <th class="py-3 px-3">Título</th>
+              <th class="py-3 px-3">Categoría</th>
+              <th class="py-3 px-3">Discos / Extras</th>
+              <th class="py-3 px-3">Precio</th>
+              <th class="py-3 px-3 text-center">Stock</th>
+              <th class="py-3 px-3 text-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="products-table-body" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
     </main>
   </section>
 
@@ -258,8 +305,14 @@
 
         <div>
           <label for="new-imagen-url" class="block text-xs font-semibold text-slate-600 uppercase mb-1">URL de Portada (imagen_url)</label>
-          <input id="new-imagen-url" type="url" placeholder="https://ejemplo.com/portada.jpg"
-            class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <div class="flex gap-2">
+            <input id="new-imagen-url" type="url" placeholder="https://ejemplo.com/portada.jpg"
+              class="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button id="btn-search-cover-new" type="button"
+              class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold shrink-0 transition">
+              Buscar portada
+            </button>
+          </div>
           <div class="mt-2 flex items-center gap-3">
             <img id="new-imagen-preview" alt="Vista previa" class="w-14 h-20 object-cover rounded-lg border border-slate-200 bg-slate-100" />
             <span class="text-xs text-slate-400">Vista previa de la portada externa (usa respaldo automático si falla).</span>
@@ -389,7 +442,13 @@
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">URL de Portada (imagen_url)</label>
-              <input id="edit-imagen-url" type="url" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm bg-white" />
+              <div class="flex gap-2">
+                <input id="edit-imagen-url" type="url" class="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-sm bg-white" />
+                <button id="btn-search-cover-edit" type="button"
+                  class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold shrink-0 transition">
+                  Buscar portada
+                </button>
+              </div>
             </div>
             <div class="flex justify-end">
               <button type="submit" id="btn-save-edit" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold">
@@ -420,6 +479,10 @@
             <button id="btn-action-reserve" type="button"
               class="flex-1 px-4 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
               Reserva (-1 Disp. / +1 Res.)
+            </button>
+            <button id="btn-action-unreserve" type="button"
+              class="flex-1 px-4 py-2.5 rounded-lg bg-slate-600 hover:bg-slate-700 text-white text-sm font-semibold shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
+              Cancelar Reserva (-1 Res. / +1 Disp.)
             </button>
 
             <div class="flex-1 flex flex-col gap-1.5">
@@ -566,6 +629,8 @@
       category: 'Todos',
       viewTab: 'general', // 'general' | 'reservas'
       onlyOutOfStock: false,
+      viewMode: 'grid', // 'grid' | 'table'
+      sortBy: 'codigo-asc',
       selectedProductId: null,
       realtimeChannel: null,
       posCart: [],
@@ -612,11 +677,20 @@
       btnClearStockFilter: document.getElementById('btn-clear-stock-filter'),
 
       searchInput: document.getElementById('search-input'),
+      sortSelect: document.getElementById('sort-select'),
+      btnViewGrid: document.getElementById('btn-view-grid'),
+      btnViewTable: document.getElementById('btn-view-table'),
+      statTotalTitles: document.getElementById('stat-total-titles'),
+      statTotalAvailable: document.getElementById('stat-total-available'),
+      statTotalReserved: document.getElementById('stat-total-reserved'),
+      statTotalValue: document.getElementById('stat-total-value'),
       reservedTabCount: document.getElementById('reserved-tab-count'),
       resultsSummary: document.getElementById('results-summary'),
       loadingState: document.getElementById('loading-state'),
       emptyState: document.getElementById('empty-state'),
       productsGrid: document.getElementById('products-grid'),
+      productsTableWrapper: document.getElementById('products-table-wrapper'),
+      productsTableBody: document.getElementById('products-table-body'),
 
       createModal: document.getElementById('create-modal'),
       createForm: document.getElementById('create-form'),
@@ -633,6 +707,7 @@
       newContenido: document.getElementById('new-contenido'),
       newImagenUrl: document.getElementById('new-imagen-url'),
       newImagenPreview: document.getElementById('new-imagen-preview'),
+      btnSearchCoverNew: document.getElementById('btn-search-cover-new'),
 
       detailModal: document.getElementById('detail-modal'),
       btnCloseDetail: document.getElementById('btn-close-detail'),
@@ -660,11 +735,13 @@
       editDiscos: document.getElementById('edit-discos'),
       editContenido: document.getElementById('edit-contenido'),
       editImagenUrl: document.getElementById('edit-imagen-url'),
+      btnSearchCoverEdit: document.getElementById('btn-search-cover-edit'),
       btnSaveEdit: document.getElementById('btn-save-edit'),
 
       manualQtyInput: document.getElementById('manual-qty-input'),
       btnSaveQty: document.getElementById('btn-save-qty'),
       btnActionReserve: document.getElementById('btn-action-reserve'),
+      btnActionUnreserve: document.getElementById('btn-action-unreserve'),
       saleSourceWrapper: document.getElementById('sale-source-wrapper'),
       saleSourceSelect: document.getElementById('sale-source-select'),
       btnActionSale: document.getElementById('btn-action-sale'),
@@ -893,17 +970,100 @@
       el.btnClearStockFilter.classList.toggle('hidden', !state.onlyOutOfStock);
     }
 
+    function renderStats() {
+      let avail = 0;
+      let res = 0;
+      let totalValue = 0;
+      for (const p of state.products) {
+        const d = Number(p.cantidad_disponible) || 0;
+        const r = Number(p.cantidad_reservada) || 0;
+        avail += d;
+        res += r;
+        totalValue += d * (Number(p.precio_venta) || 0);
+      }
+      el.statTotalTitles.textContent = state.products.length;
+      el.statTotalAvailable.textContent = avail;
+      el.statTotalReserved.textContent = res;
+      el.statTotalValue.textContent = formatCurrency(totalValue);
+    }
+
+    function getSortedProducts(list) {
+      const copy = [...list];
+      switch (state.sortBy) {
+        case 'nombre-asc':
+          return copy.sort((a, b) => (a.nombre || '').localeCompare(b.nombre || ''));
+        case 'stock-desc':
+          return copy.sort((a, b) => (Number(b.cantidad_disponible) || 0) - (Number(a.cantidad_disponible) || 0));
+        case 'precio-asc':
+          return copy.sort((a, b) => (Number(a.precio_venta) || 0) - (Number(b.precio_venta) || 0));
+        case 'precio-desc':
+          return copy.sort((a, b) => (Number(b.precio_venta) || 0) - (Number(a.precio_venta) || 0));
+        default:
+          return copy.sort((a, b) => (a.codigo || '').localeCompare(b.codigo || ''));
+      }
+    }
+
     function renderProducts() {
-      const list = getFilteredProducts();
+      renderStats();
+      const list = getSortedProducts(getFilteredProducts());
       el.resultsSummary.textContent = `${list.length} ${list.length === 1 ? 'producto' : 'productos'}`;
 
       if (list.length === 0) {
         el.productsGrid.innerHTML = '';
+        el.productsTableBody.innerHTML = '';
+        el.productsGrid.classList.add('hidden');
+        el.productsTableWrapper.classList.add('hidden');
         el.emptyState.classList.remove('hidden');
         return;
       }
 
       el.emptyState.classList.add('hidden');
+
+      if (state.viewMode === 'table') {
+        el.productsGrid.classList.add('hidden');
+        el.productsTableWrapper.classList.remove('hidden');
+        el.productsTableBody.innerHTML = list
+          .map((p) => {
+            const disp = Number(p.cantidad_disponible) || 0;
+            const res = Number(p.cantidad_reservada) || 0;
+            const badge = getStockBadge(disp);
+            return `
+              <tr class="hover:bg-slate-50/80 transition">
+                <td class="py-2.5 px-3 font-mono text-xs font-bold text-indigo-600 whitespace-nowrap">${escapeHtml(p.codigo)}</td>
+                <td class="py-2.5 px-3 font-semibold text-slate-900">
+                  <div>${escapeHtml(p.nombre)}</div>
+                  ${res > 0 ? `<span class="inline-block mt-0.5 text-[11px] font-bold text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded">Reservados: ${res}</span>` : ''}
+                </td>
+                <td class="py-2.5 px-3 text-xs text-slate-600 whitespace-nowrap">${escapeHtml(p.categoria)}</td>
+                <td class="py-2.5 px-3 text-xs text-slate-500">
+                  <span class="font-semibold text-slate-700">${p.discos_bd ?? 1} BD</span>
+                  ${p.contenido_adicional ? ` · ${escapeHtml(p.contenido_adicional)}` : ''}
+                </td>
+                <td class="py-2.5 px-3 font-bold text-slate-900 whitespace-nowrap">${formatCurrency(p.precio_venta)}</td>
+                <td class="py-2.5 px-3 whitespace-nowrap">
+                  <div class="flex items-center justify-center gap-1.5">
+                    <button type="button" data-quick-dec="${escapeHtml(p.id)}" ${disp <= 0 ? 'disabled' : ''}
+                      class="w-7 h-7 rounded-md bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 disabled:opacity-40">-</button>
+                    <span class="min-w-[2.2rem] text-center px-1.5 py-0.5 rounded-full text-xs font-bold ${badge.classes}">${disp}</span>
+                    <button type="button" data-quick-inc="${escapeHtml(p.id)}"
+                      class="w-7 h-7 rounded-md bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">+</button>
+                  </div>
+                </td>
+                <td class="py-2.5 px-3 text-right whitespace-nowrap">
+                  <button type="button" data-open-detail="${escapeHtml(p.id)}"
+                    class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
+                    Detalles
+                  </button>
+                </td>
+              </tr>
+            `;
+          })
+          .join('');
+        return;
+      }
+
+      el.productsTableWrapper.classList.add('hidden');
+      el.productsGrid.classList.remove('hidden');
       el.productsGrid.innerHTML = list
         .map((p, index) => {
           const badge = getStockBadge(p.cantidad_disponible);
@@ -966,15 +1126,25 @@
       }
     }
 
+    function getNextProductCode() {
+      let maxNum = 0;
+      for (const p of state.products) {
+        const m = String(p.codigo || '').match(/^BD-(\d+)$/i);
+        if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
+      }
+      return `BD-${String(maxNum + 1).padStart(3, '0')}`;
+    }
+
     // Modal Crear Producto
     function openCreateModal() {
       el.createForm.reset();
+      el.newCodigo.value = getNextProductCode();
       el.newCantidad.value = 1;
       el.newReservada.value = 0;
       el.newDiscos.value = 1;
       el.newImagenPreview.src = FALLBACK_IMAGE;
       el.createModal.classList.remove('hidden');
-      el.newCodigo.focus();
+      el.newNombre.focus();
     }
 
     function closeCreateModal() {
@@ -1076,6 +1246,7 @@
 
       // Controles Reserva y Venta
       el.btnActionReserve.disabled = disponible <= 0;
+      el.btnActionUnreserve.disabled = reservada <= 0;
 
       if (reservada > 0) {
         el.saleSourceWrapper.classList.remove('hidden');
@@ -1187,6 +1358,64 @@
         },
         'Reserva registrada (-1 disponible, +1 reservado)'
       );
+    }
+
+    async function handleUnreserveAction() {
+      const product = state.products.find((p) => p.id === state.selectedProductId);
+      if (!product) return;
+      const disp = Number(product.cantidad_disponible) || 0;
+      const res = Number(product.cantidad_reservada) || 0;
+      if (res <= 0) {
+        showToast('No hay unidades reservadas para liberar', 'error');
+        return;
+      }
+      el.btnActionUnreserve.disabled = true;
+      await updateProductInSupabase(
+        product.id,
+        {
+          cantidad_disponible: disp + 1,
+          cantidad_reservada: res - 1,
+        },
+        'Reserva cancelada (-1 reservado, +1 disponible)'
+      );
+    }
+
+    async function quickAdjustStock(productId, delta) {
+      const product = state.products.find((p) => p.id === productId);
+      if (!product) return;
+      const disp = Number(product.cantidad_disponible) || 0;
+      const next = Math.max(0, disp + delta);
+      if (next === disp) return;
+      await updateProductInSupabase(product.id, { cantidad_disponible: next });
+    }
+
+    async function searchAnimeCover(title, targetInput, previewImg) {
+      const q = String(title || '').trim();
+      if (!q) {
+        showToast('Escribe primero el nombre del anime', 'info');
+        return;
+      }
+      try {
+        const res = await fetch('https://graphql.anilist.co', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            query: 'query ($search: String) { Media(search: $search, type: ANIME) { coverImage { extraLarge large } title { romaji } } }',
+            variables: { search: q },
+          }),
+        });
+        const json = await res.json();
+        const cover = json?.data?.Media?.coverImage?.extraLarge || json?.data?.Media?.coverImage?.large;
+        if (!cover) {
+          showToast('No se encontró portada en AniList', 'info');
+          return;
+        }
+        targetInput.value = cover;
+        if (previewImg) previewImg.src = cover;
+        showToast(`Portada encontrada (${json.data.Media.title?.romaji || q})`);
+      } catch (_err) {
+        showToast('Error al buscar portada en AniList', 'error');
+      }
     }
 
     async function handleSaleAction() {
@@ -1572,6 +1801,39 @@
       renderProducts();
     });
 
+    el.sortSelect.addEventListener('change', (e) => {
+      state.sortBy = e.target.value;
+      renderProducts();
+    });
+
+    el.btnViewGrid.addEventListener('click', () => {
+      state.viewMode = 'grid';
+      el.btnViewGrid.className = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-indigo-600 shadow-sm';
+      el.btnViewTable.className = 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900';
+      renderProducts();
+    });
+
+    el.btnViewTable.addEventListener('click', () => {
+      state.viewMode = 'table';
+      el.btnViewTable.className = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-indigo-600 shadow-sm';
+      el.btnViewGrid.className = 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900';
+      renderProducts();
+    });
+
+    el.productsTableBody.addEventListener('click', (e) => {
+      const dec = e.target.closest('[data-quick-dec]');
+      const inc = e.target.closest('[data-quick-inc]');
+      if (dec) quickAdjustStock(dec.dataset.quickDec, -1);
+      else if (inc) quickAdjustStock(inc.dataset.quickInc, 1);
+    });
+
+    el.btnSearchCoverNew.addEventListener('click', () => {
+      searchAnimeCover(el.newNombre.value, el.newImagenUrl, el.newImagenPreview);
+    });
+    el.btnSearchCoverEdit.addEventListener('click', () => {
+      searchAnimeCover(el.editNombre.value, el.editImagenUrl, null);
+    });
+
     document.querySelectorAll('.cat-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.category = btn.dataset.category;
@@ -1621,6 +1883,7 @@
     el.btnSaveQty.addEventListener('click', handleSaveManualQty);
     el.editProductForm.addEventListener('submit', handleEditProductSubmit);
     el.btnActionReserve.addEventListener('click', handleReserveAction);
+    el.btnActionUnreserve.addEventListener('click', handleUnreserveAction);
     el.btnActionSale.addEventListener('click', handleSaleAction);
     el.btnDownloadQr.addEventListener('click', downloadQR);
 
