@@ -132,7 +132,7 @@
     <!-- Contenido Principal -->
     <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1">
       <!-- Resumen rápido -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
         <div class="bg-white rounded-xl border border-slate-200 px-4 py-3 shadow-sm">
           <span class="block text-[11px] font-semibold text-slate-400 uppercase">Títulos</span>
           <span id="stat-total-titles" class="text-lg font-extrabold text-slate-900">0</span>
@@ -144,10 +144,6 @@
         <div class="bg-white rounded-xl border border-slate-200 px-4 py-3 shadow-sm">
           <span class="block text-[11px] font-semibold text-slate-400 uppercase">En Reserva</span>
           <span id="stat-total-reserved" class="text-lg font-extrabold text-amber-600">0</span>
-        </div>
-        <div class="bg-white rounded-xl border border-slate-200 px-4 py-3 shadow-sm">
-          <span class="block text-[11px] font-semibold text-slate-400 uppercase">Valor en Stock</span>
-          <span id="stat-total-value" class="text-lg font-extrabold text-indigo-600">Bs 0,00</span>
         </div>
       </div>
 
@@ -683,7 +679,6 @@
       statTotalTitles: document.getElementById('stat-total-titles'),
       statTotalAvailable: document.getElementById('stat-total-available'),
       statTotalReserved: document.getElementById('stat-total-reserved'),
-      statTotalValue: document.getElementById('stat-total-value'),
       reservedTabCount: document.getElementById('reserved-tab-count'),
       resultsSummary: document.getElementById('results-summary'),
       loadingState: document.getElementById('loading-state'),
@@ -973,18 +968,13 @@
     function renderStats() {
       let avail = 0;
       let res = 0;
-      let totalValue = 0;
       for (const p of state.products) {
-        const d = Number(p.cantidad_disponible) || 0;
-        const r = Number(p.cantidad_reservada) || 0;
-        avail += d;
-        res += r;
-        totalValue += d * (Number(p.precio_venta) || 0);
+        avail += Number(p.cantidad_disponible) || 0;
+        res += Number(p.cantidad_reservada) || 0;
       }
       el.statTotalTitles.textContent = state.products.length;
       el.statTotalAvailable.textContent = avail;
       el.statTotalReserved.textContent = res;
-      el.statTotalValue.textContent = formatCurrency(totalValue);
     }
 
     function getSortedProducts(list) {
