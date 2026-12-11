@@ -586,12 +586,18 @@
   <!-- MODAL HISTORIAL DE VENTAS -->
   <div id="history-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden">
-      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-white">
+      <div class="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-white">
         <div>
           <h2 class="text-lg font-bold text-slate-900">Historial de Ventas</h2>
           <p id="history-summary" class="text-xs text-slate-500">Cargando ventas...</p>
         </div>
-        <button type="button" id="btn-close-history" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-close-cash" disabled
+            class="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed">
+            🔒 Cierre de Caja
+          </button>
+          <button type="button" id="btn-close-history" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+        </div>
       </div>
       <div class="flex-1 overflow-auto p-4">
         <table class="w-full text-left border-collapse text-sm">
@@ -676,6 +682,7 @@
       authMode: 'login', // 'login' | 'register'
       products: [],
       reserves: [],
+      salesHistory: [],
       search: '',
       category: 'Todos',
       viewTab: 'general', // 'general' | 'reservas'
@@ -710,6 +717,7 @@
       btnOpenHistory: document.getElementById('btn-open-history'),
       historyModal: document.getElementById('history-modal'),
       btnCloseHistory: document.getElementById('btn-close-history'),
+      btnCloseCash: document.getElementById('btn-close-cash'),
       historySummary: document.getElementById('history-summary'),
       historyTableBody: document.getElementById('history-table-body'),
       posCartBadge: document.getElementById('pos-cart-badge'),
@@ -1932,6 +1940,8 @@
       }
 
       const list = data || [];
+      state.salesHistory = list;
+      el.btnCloseCash.disabled = list.length === 0;
       const sum = list.reduce((acc, v) => acc + (Number(v.total) || 0), 0);
       el.historySummary.textContent = `Últimas ${list.length} ventas · Total: ${formatCurrency(sum)}`;
 
@@ -1961,6 +1971,47 @@
       el.historyModal.classList.add('hidden');
     }
 
+    async function handleCloseCashRegister() {
+      if (!supabaseClient || state.salesHistory.length === 0) return;
+      const total = state.salesHistory.reduce((acc, v) => acc + (Number(v.total) || 0), 0);
+      const ok = window.confirm(
+        `¿Cerrar caja ahora?\n\nVentas: ${state.salesHistory.length}\nTotal recaudado: ${formatCurrency(total)}\n\nSe descargará un respaldo CSV y se limpiará el historial del día en Supabase.`
+      );
+      if (!ok) return;
+
+      el.btnCloseCash.disabled = true;
+
+      // Descargar respaldo CSV del cierre
+      const headers = ['Fecha', 'Vendedor', 'Codigo', 'Producto', 'Cantidad', 'Precio_Unitario', 'Total', 'Origen'];
+      const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const rows = state.salesHistory.map((v) =>
+        [v.created_at, v.vendedor, v.codigo, v.nombre, v.cantidad, v.precio_unitario, v.total, v.origen].map(esc).join(',')
+      );
+      const csv = '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `cierre_caja_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+
+      // Limpiar ventas del turno en Supabase
+      const ids = state.salesHistory.map((v) => v.id);
+      const { error } = await supabaseClient.from('ventas').delete().in('id', ids);
+      if (error) {
+        showToast('Respaldo descargado, pero faltó permiso DELETE en ventas: ' + error.message, 'error');
+        el.btnCloseCash.disabled = false;
+        return;
+      }
+
+      state.salesHistory = [];
+      showToast(`Caja cerrada por ${formatCurrency(total)}`);
+      await openHistoryModal();
+    }
+
     // Descargar QR
     function downloadQR() {
       const product = state.products.find((p) => p.id === state.selectedProductId);
@@ -1986,6 +2037,7 @@
     el.btnOpenPos.addEventListener('click', openPosModal);
     el.btnOpenHistory.addEventListener('click', openHistoryModal);
     el.btnCloseHistory.addEventListener('click', closeHistoryModal);
+    el.btnCloseCash.addEventListener('click', handleCloseCashRegister);
     el.historyModal.addEventListener('click', (e) => {
       if (e.target === el.historyModal) closeHistoryModal();
     });
