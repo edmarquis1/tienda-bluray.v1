@@ -92,14 +92,6 @@
             <span>+ Nuevo Blu-ray</span>
           </button>
 
-          <button id="btn-export-csv" type="button"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-sm font-medium transition">
-            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
-            </svg>
-            <span>Exportar CSV</span>
-          </button>
-
           <button id="btn-logout" type="button"
             class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition">
             <span>Cerrar Sesión</span>
@@ -697,7 +689,6 @@
       btnPosClear: document.getElementById('btn-pos-clear'),
       btnPosConfirm: document.getElementById('btn-pos-confirm'),
       btnOpenCreate: document.getElementById('btn-open-create'),
-      btnExportCsv: document.getElementById('btn-export-csv'),
       btnOutOfStock: document.getElementById('btn-out-of-stock'),
       outOfStockCount: document.getElementById('out-of-stock-count'),
       outOfStockDropdown: document.getElementById('out-of-stock-dropdown'),
@@ -1882,8 +1873,6 @@
       };
       el.newImagenPreview.src = safeImageUrl(el.newImagenUrl.value);
     });
-
-    el.btnExportCsv.addEventListener('click', exportInventoryToCSV);
 
     el.btnOutOfStock.addEventListener('click', (e) => {
       e.stopPropagation();
