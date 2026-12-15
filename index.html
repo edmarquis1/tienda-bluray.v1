@@ -37,8 +37,8 @@
       }
       #qr-print-grid {
         display: grid !important;
-        grid-template-columns: repeat(4, 1fr) !important;
-        gap: 6px !important;
+        grid-template-columns: repeat(6, 1fr) !important;
+        gap: 4px !important;
         width: 100% !important;
       }
       .qr-label-card {
@@ -720,7 +720,7 @@
           <div id="qr-print-counts-list" class="space-y-1.5"></div>
         </div>
         <div class="lg:col-span-3">
-          <div id="qr-print-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+          <div id="qr-print-grid" class="grid grid-cols-3 sm:grid-cols-6 gap-1"></div>
         </div>
       </div>
     </div>
@@ -2882,17 +2882,16 @@
         for (let i = 0; i < copies; i++) {
           totalLabels += 1;
           const card = document.createElement('div');
-          card.className = 'qr-label-card border border-dashed border-slate-400 rounded-lg p-2 flex flex-col items-center justify-between text-center bg-white';
+          card.className = 'qr-label-card border border-dashed border-slate-400 rounded-lg p-1.5 flex flex-col items-center justify-between text-center bg-white';
           const qrBox = document.createElement('div');
-          qrBox.className = 'w-20 h-20 flex items-center justify-center mb-1';
+          qrBox.className = 'w-14 h-14 flex items-center justify-center mb-1';
           card.appendChild(qrBox);
 
           const info = document.createElement('div');
           info.className = 'w-full space-y-0.5';
           info.innerHTML = `
-            <div class="font-mono text-[10px] font-bold text-indigo-700">${escapeHtml(p.codigo)}</div>
-            <div class="text-[10px] font-semibold text-slate-800 leading-tight line-clamp-2">${escapeHtml(p.nombre)}</div>
-            <div class="text-[11px] font-bold text-emerald-700">${formatCurrency(p.precio_venta)}</div>
+            <div class="font-mono text-[9px] font-bold text-indigo-700">${escapeHtml(p.codigo)}</div>
+            <div class="text-[9px] font-semibold text-slate-800 leading-tight line-clamp-2">${escapeHtml(p.nombre)}</div>
           `;
           card.appendChild(info);
           el.qrPrintGrid.appendChild(card);
@@ -2900,8 +2899,8 @@
           if (typeof QRCode !== 'undefined') {
             new QRCode(qrBox, {
               text: String(p.codigo || ''),
-              width: 76,
-              height: 76,
+              width: 56,
+              height: 56,
               colorDark: '#0f172a',
               colorLight: '#ffffff',
               correctLevel: QRCode.CorrectLevel.M,
