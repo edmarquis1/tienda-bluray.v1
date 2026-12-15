@@ -9,6 +9,47 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #qr-print-modal,
+      #qr-print-modal #qr-print-grid,
+      #qr-print-modal #qr-print-grid * {
+        visibility: visible !important;
+      }
+      #qr-print-modal {
+        position: static !important;
+        background: white !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        display: block !important;
+        overflow: visible !important;
+      }
+      #qr-print-modal > div {
+        box-shadow: none !important;
+        border: none !important;
+        max-width: 100% !important;
+        max-height: none !important;
+        overflow: visible !important;
+      }
+      #qr-print-controls,
+      #qr-print-header {
+        display: none !important;
+      }
+      #qr-print-grid {
+        display: grid !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 6px !important;
+        padding: 0 !important;
+      }
+      .qr-label-card {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen antialiased">
 
@@ -196,6 +237,10 @@
               <button id="btn-view-grid" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-indigo-600 shadow-sm">Tarjetas</button>
               <button id="btn-view-table" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900">Tabla</button>
             </div>
+            <button id="btn-open-qr-print" type="button"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition">
+              <span>🏷️ Imprimir QR Stock</span>
+            </button>
             <span id="results-summary">0 productos</span>
           </div>
         </div>
@@ -641,6 +686,43 @@
     </div>
   </div>
 
+  <!-- MODAL IMPRIMIR QR STOCK -->
+  <div id="qr-print-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-6xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+      <div id="qr-print-header" class="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Imprimir Etiquetas QR (Stock Disponible)</h2>
+          <p id="qr-print-summary" class="text-xs text-slate-500">0 etiquetas listas para imprimir</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-qr-one-per-title" type="button"
+            class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
+            1 por título
+          </button>
+          <button id="btn-qr-match-stock" type="button"
+            class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
+            Usar stock
+          </button>
+          <button id="btn-qr-print-now" type="button"
+            class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition">
+            🖨️ Imprimir ahora
+          </button>
+          <button id="btn-close-qr-print" type="button" class="text-slate-400 hover:text-slate-600 text-2xl leading-none ml-1">&times;</button>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-auto p-4 grid grid-cols-1 lg:grid-cols-4 gap-4">
+        <div id="qr-print-controls" class="lg:col-span-1 border border-slate-200 rounded-xl p-3 bg-slate-50 max-h-[70vh] overflow-y-auto space-y-2">
+          <p class="text-xs font-bold text-slate-600 uppercase">Copias por producto</p>
+          <div id="qr-print-counts-list" class="space-y-1.5"></div>
+        </div>
+        <div class="lg:col-span-3">
+          <div id="qr-print-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL NUEVA RESERVA -->
   <div id="reserve-modal" class="hidden fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 space-y-4 max-h-[92vh] overflow-y-auto">
@@ -862,6 +944,15 @@
       searchInput: document.getElementById('search-input'),
       sortSelect: document.getElementById('sort-select'),
       btnViewGrid: document.getElementById('btn-view-grid'),
+      btnOpenQrPrint: document.getElementById('btn-open-qr-print'),
+      qrPrintModal: document.getElementById('qr-print-modal'),
+      qrPrintSummary: document.getElementById('qr-print-summary'),
+      qrPrintCountsList: document.getElementById('qr-print-counts-list'),
+      qrPrintGrid: document.getElementById('qr-print-grid'),
+      btnQrOnePerTitle: document.getElementById('btn-qr-one-per-title'),
+      btnQrMatchStock: document.getElementById('btn-qr-match-stock'),
+      btnQrPrintNow: document.getElementById('btn-qr-print-now'),
+      btnCloseQrPrint: document.getElementById('btn-close-qr-print'),
       btnViewTable: document.getElementById('btn-view-table'),
       statTotalTitles: document.getElementById('stat-total-titles'),
       statTotalAvailable: document.getElementById('stat-total-available'),
@@ -2694,6 +2785,107 @@
     el.btnCancelDelete.addEventListener('click', () => el.confirmDeleteModal.classList.add('hidden'));
     el.btnConfirmDelete.addEventListener('click', handleConfirmDelete);
 
+    let qrPrintItems = [];
+
+    function openQrPrintModal() {
+      const available = state.products.filter((p) => (Number(p.cantidad_disponible) || 0) > 0);
+      if (available.length === 0) {
+        showToast('No hay productos con stock disponible para imprimir', 'info');
+        return;
+      }
+      qrPrintItems = available.map((p) => ({
+        product: p,
+        copies: Number(p.cantidad_disponible) || 1,
+      }));
+      el.qrPrintModal.classList.remove('hidden');
+      renderQrPrintCounts();
+      renderQrPrintPreview();
+    }
+
+    function closeQrPrintModal() {
+      el.qrPrintModal.classList.add('hidden');
+    }
+
+    function renderQrPrintCounts() {
+      el.qrPrintCountsList.innerHTML = qrPrintItems
+        .map((item, idx) => `
+          <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs">
+            <div class="min-w-0">
+              <div class="font-mono font-bold text-indigo-600">${escapeHtml(item.product.codigo)}</div>
+              <div class="text-slate-600 truncate">${escapeHtml(item.product.nombre)}</div>
+            </div>
+            <input type="number" min="0" max="50" value="${item.copies}" data-qr-copy-idx="${idx}"
+              class="w-14 px-2 py-1 rounded border border-slate-300 text-center font-semibold text-slate-800 shrink-0" />
+          </div>
+        `)
+        .join('');
+    }
+
+    function renderQrPrintPreview() {
+      el.qrPrintGrid.innerHTML = '';
+      let totalLabels = 0;
+
+      qrPrintItems.forEach((item) => {
+        const copies = Math.max(0, Number(item.copies) || 0);
+        const p = item.product;
+        for (let i = 0; i < copies; i++) {
+          totalLabels += 1;
+          const card = document.createElement('div');
+          card.className = 'qr-label-card border border-dashed border-slate-400 rounded-lg p-2 flex flex-col items-center justify-between text-center bg-white';
+          const qrBox = document.createElement('div');
+          qrBox.className = 'w-20 h-20 flex items-center justify-center mb-1';
+          card.appendChild(qrBox);
+
+          const info = document.createElement('div');
+          info.className = 'w-full space-y-0.5';
+          info.innerHTML = `
+            <div class="font-mono text-[10px] font-bold text-indigo-700">${escapeHtml(p.codigo)}</div>
+            <div class="text-[10px] font-semibold text-slate-800 leading-tight line-clamp-2">${escapeHtml(p.nombre)}</div>
+            <div class="text-[11px] font-bold text-emerald-700">${formatCurrency(p.precio_venta)}</div>
+          `;
+          card.appendChild(info);
+          el.qrPrintGrid.appendChild(card);
+
+          if (typeof QRCode !== 'undefined') {
+            new QRCode(qrBox, {
+              text: String(p.codigo || ''),
+              width: 76,
+              height: 76,
+              colorDark: '#0f172a',
+              colorLight: '#ffffff',
+              correctLevel: QRCode.CorrectLevel.M,
+            });
+          }
+        }
+      });
+
+      el.qrPrintSummary.textContent = `${totalLabels} etiqueta(s) listas para imprimir`;
+      el.btnQrPrintNow.disabled = totalLabels === 0;
+    }
+
+    el.btnOpenQrPrint.addEventListener('click', openQrPrintModal);
+    el.btnCloseQrPrint.addEventListener('click', closeQrPrintModal);
+    el.qrPrintModal.addEventListener('click', (e) => {
+      if (e.target === el.qrPrintModal) closeQrPrintModal();
+    });
+    el.qrPrintCountsList.addEventListener('input', (e) => {
+      const idx = e.target.dataset.qrCopyIdx;
+      if (idx === undefined) return;
+      qrPrintItems[Number(idx)].copies = Math.max(0, Number(e.target.value) || 0);
+      renderQrPrintPreview();
+    });
+    el.btnQrOnePerTitle.addEventListener('click', () => {
+      qrPrintItems.forEach((item) => { item.copies = 1; });
+      renderQrPrintCounts();
+      renderQrPrintPreview();
+    });
+    el.btnQrMatchStock.addEventListener('click', () => {
+      qrPrintItems.forEach((item) => { item.copies = Number(item.product.cantidad_disponible) || 1; });
+      renderQrPrintCounts();
+      renderQrPrintPreview();
+    });
+    el.btnQrPrintNow.addEventListener('click', () => window.print());
+
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
       if (!el.confirmDeleteModal.classList.contains('hidden')) {
@@ -2706,6 +2898,8 @@
         closeHistoryModal();
       } else if (!el.reservesHistoryModal.classList.contains('hidden')) {
         closeReservesHistoryModal();
+      } else if (!el.qrPrintModal.classList.contains('hidden')) {
+        closeQrPrintModal();
       } else if (!el.detailModal.classList.contains('hidden')) {
         closeDetailModal();
       } else if (!el.createModal.classList.contains('hidden')) {
