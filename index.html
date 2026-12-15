@@ -489,6 +489,10 @@
                   <option value="reservada">Venta de Apartado (-1 Res.)</option>
                 </select>
               </div>
+              <select id="sale-payment-method" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800 text-xs font-semibold">
+                <option value="Efectivo">💵 Efectivo</option>
+                <option value="QR">📱 QR</option>
+              </select>
               <button id="btn-action-sale" type="button"
                 class="w-full px-4 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
                 Venta (-1)
@@ -574,6 +578,13 @@
           </div>
 
           <div class="pt-3 border-t border-slate-200 space-y-3">
+            <div class="flex items-center justify-between gap-3">
+              <label for="pos-payment-method" class="text-xs font-semibold text-slate-600 uppercase">Método de pago</label>
+              <select id="pos-payment-method" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800 text-xs font-semibold">
+                <option value="Efectivo">💵 Efectivo</option>
+                <option value="QR">📱 QR</option>
+              </select>
+            </div>
             <div class="flex items-center justify-between text-base font-bold text-slate-900">
               <span>Total a cobrar:</span>
               <span id="pos-cart-total" class="text-emerald-600 text-xl">Bs 0,00</span>
@@ -596,7 +607,13 @@
           <h2 class="text-lg font-bold text-slate-900">Historial de Ventas</h2>
           <p id="history-summary" class="text-xs text-slate-500">Cargando ventas...</p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="history-date-filter" type="date"
+            class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white text-slate-700" />
+          <button type="button" id="btn-history-all-dates"
+            class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-medium text-slate-700">
+            Todos
+          </button>
           <button type="button" id="btn-close-cash" disabled
             class="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed">
             🔒 Cierre de Caja
@@ -613,7 +630,9 @@
               <th class="py-2.5 px-3">Código</th>
               <th class="py-2.5 px-3">Producto</th>
               <th class="py-2.5 px-3 text-center">Cant.</th>
+              <th class="py-2.5 px-3">Pago</th>
               <th class="py-2.5 px-3 text-right">Total</th>
+              <th class="py-2.5 px-3 text-center">Acción</th>
             </tr>
           </thead>
           <tbody id="history-table-body" class="divide-y divide-slate-100"></tbody>
@@ -675,6 +694,13 @@
               <input id="reserve-limit-date" type="date"
                 class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500" />
             </div>
+          </div>
+          <div>
+            <label for="reserve-payment-method" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Método de pago</label>
+            <select id="reserve-payment-method" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+              <option value="Efectivo">💵 Efectivo</option>
+              <option value="QR">📱 QR</option>
+            </select>
           </div>
           <p id="reserve-balance-info" class="text-xs font-medium text-amber-800"></p>
         </div>
@@ -799,8 +825,6 @@
       authView: document.getElementById('auth-view'),
       appView: document.getElementById('app-view'),
       configWarning: document.getElementById('config-warning'),
-      tabLogin: document.getElementById('tab-login'),
-      tabRegister: document.getElementById('tab-register'),
       authForm: document.getElementById('auth-form'),
       authEmail: document.getElementById('auth-email'),
       authPassword: document.getElementById('auth-password'),
@@ -928,6 +952,11 @@
       btnRhClear: document.getElementById('btn-rh-clear'),
       saleSourceWrapper: document.getElementById('sale-source-wrapper'),
       saleSourceSelect: document.getElementById('sale-source-select'),
+      salePaymentMethod: document.getElementById('sale-payment-method'),
+      posPaymentMethod: document.getElementById('pos-payment-method'),
+      reservePaymentMethod: document.getElementById('reserve-payment-method'),
+      historyDateFilter: document.getElementById('history-date-filter'),
+      btnHistoryAllDates: document.getElementById('btn-history-all-dates'),
       btnActionSale: document.getElementById('btn-action-sale'),
       btnActionDelete: document.getElementById('btn-action-delete'),
 
@@ -1006,22 +1035,6 @@
     }
 
     // Autenticación
-    function setAuthMode(mode) {
-      state.authMode = mode;
-      el.authMessage.classList.add('hidden');
-      if (mode === 'login') {
-        el.tabLogin.className = 'flex-1 py-2 text-sm font-semibold rounded-md bg-white text-indigo-600 shadow-sm transition';
-        el.tabRegister.className = 'flex-1 py-2 text-sm font-semibold rounded-md text-slate-600 hover:text-slate-900 transition';
-        el.authSubmitBtn.textContent = 'Iniciar Sesión';
-        el.authPassword.setAttribute('autocomplete', 'current-password');
-      } else {
-        el.tabRegister.className = 'flex-1 py-2 text-sm font-semibold rounded-md bg-white text-indigo-600 shadow-sm transition';
-        el.tabLogin.className = 'flex-1 py-2 text-sm font-semibold rounded-md text-slate-600 hover:text-slate-900 transition';
-        el.authSubmitBtn.textContent = 'Crear Cuenta';
-        el.authPassword.setAttribute('autocomplete', 'new-password');
-      }
-    }
-
     async function handleAuthSubmit(e) {
       e.preventDefault();
       if (!supabaseClient) {
@@ -1156,8 +1169,19 @@
       if (!supabaseClient || state.realtimeChannel) return;
       state.realtimeChannel = supabaseClient
         .channel('productos-realtime')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'productos' }, () => {
-          loadProducts();
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'productos' }, (payload) => {
+          if (payload.eventType === 'INSERT' && payload.new) {
+            if (!state.products.some((p) => p.id === payload.new.id)) {
+              state.products.push(payload.new);
+            }
+          } else if (payload.eventType === 'UPDATE' && payload.new) {
+            const idx = state.products.findIndex((p) => p.id === payload.new.id);
+            if (idx !== -1) state.products[idx] = payload.new;
+            else state.products.push(payload.new);
+          } else if (payload.eventType === 'DELETE' && payload.old) {
+            state.products = state.products.filter((p) => p.id !== payload.old.id);
+          }
+          renderAll();
         })
         .subscribe();
     }
@@ -1506,7 +1530,17 @@
                   <span class="font-semibold text-slate-800 truncate">${escapeHtml(r.cliente_nombre)}</span>
                   ${graceBadge}
                 </div>
-                <span class="text-amber-700 font-mono text-xs shrink-0">Recoge: ${escapeHtml(r.fecha_recojo)}${limitDate && limitDate !== r.fecha_recojo ? ` · Límite: ${escapeHtml(limitDate)}` : ''}</span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="text-amber-700 font-mono text-xs">Recoge: ${escapeHtml(r.fecha_recojo)}${limitDate && limitDate !== r.fecha_recojo ? ` · Límite: ${escapeHtml(limitDate)}` : ''}</span>
+                  <button type="button" data-deliver-reserve="${r.id}"
+                    class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition">
+                    Entregar
+                  </button>
+                  <button type="button" data-cancel-reserve="${r.id}"
+                    class="px-2 py-0.5 rounded bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[11px] font-semibold transition">
+                    Cancelar
+                  </button>
+                </div>
               </div>
             `;
           })
@@ -1709,6 +1743,7 @@
           fecha_limite: fechaLimite,
           monto_pagado: montoPagado,
           saldo_pendiente: saldoPendiente,
+          metodo_pago: nivel === 1 ? null : (el.reservePaymentMethod.value || 'Efectivo'),
           estado: 'activa',
           vendedor: getCurrentSellerName(),
         }])
@@ -1728,6 +1763,7 @@
           qty: 1,
           origen: nivel === 3 ? 'reserva_pagada' : 'reserva_adelanto',
           customPrice: montoPagado,
+          metodo_pago: el.reservePaymentMethod.value || 'Efectivo',
         }]);
       }
       await updateProductInSupabase(
@@ -1741,6 +1777,78 @@
       el.btnSubmitReserve.disabled = false;
       closeReserveModal();
     }
+
+    async function deliverSpecificReserve(reserveId) {
+      const reserve = state.reserves.find((r) => r.id === reserveId);
+      const product = state.products.find((p) => p.id === state.selectedProductId);
+      if (!reserve || !product || !supabaseClient) return;
+      const res = Number(product.cantidad_reservada) || 0;
+      if (res <= 0) {
+        showToast('No hay unidades reservadas para entregar', 'error');
+        return;
+      }
+      const updated = await updateProductInSupabase(
+        product.id,
+        { cantidad_reservada: res - 1 },
+        `Reserva de ${reserve.cliente_nombre} entregada`
+      );
+      if (updated) {
+        const { error } = await supabaseClient
+          .from('reservas')
+          .update({ estado: 'completada' })
+          .eq('id', reserve.id);
+        if (!error) {
+          state.reserves = state.reserves.filter((r) => r.id !== reserve.id);
+        }
+        const saldo = reserve.saldo_pendiente !== undefined && reserve.saldo_pendiente !== null
+          ? Number(reserve.saldo_pendiente)
+          : Number(product.precio_venta) || 0;
+        if (saldo > 0) {
+          await recordSalesInSupabase([{ product, qty: 1, origen: 'reservada', customPrice: saldo, metodo_pago: el.salePaymentMethod.value || 'Efectivo' }]);
+        }
+        openDetailModal(product.id);
+      }
+    }
+
+    async function cancelSpecificReserve(reserveId) {
+      const reserve = state.reserves.find((r) => r.id === reserveId);
+      const product = state.products.find((p) => p.id === state.selectedProductId);
+      if (!reserve || !product || !supabaseClient) return;
+      const disp = Number(product.cantidad_disponible) || 0;
+      const res = Number(product.cantidad_reservada) || 0;
+      if (res <= 0) {
+        showToast('No hay unidades reservadas para liberar', 'error');
+        return;
+      }
+      const { error } = await supabaseClient
+        .from('reservas')
+        .update({ estado: 'cancelada' })
+        .eq('id', reserve.id);
+      if (!error) {
+        state.reserves = state.reserves.filter((r) => r.id !== reserve.id);
+      }
+      await updateProductInSupabase(
+        product.id,
+        {
+          cantidad_disponible: disp + 1,
+          cantidad_reservada: res - 1,
+        },
+        `Reserva de ${reserve.cliente_nombre} cancelada`
+      );
+      openDetailModal(product.id);
+    }
+
+    el.detailReservesList.addEventListener('click', (e) => {
+      const deliverBtn = e.target.closest('[data-deliver-reserve]');
+      if (deliverBtn) {
+        deliverSpecificReserve(Number(deliverBtn.dataset.deliverReserve) || deliverBtn.dataset.deliverReserve);
+        return;
+      }
+      const cancelBtn = e.target.closest('[data-cancel-reserve]');
+      if (cancelBtn) {
+        cancelSpecificReserve(Number(cancelBtn.dataset.cancelReserve) || cancelBtn.dataset.cancelReserve);
+      }
+    });
 
     async function handleUnreserveAction() {
       const product = state.products.find((p) => p.id === state.selectedProductId);
@@ -1844,10 +1952,10 @@
               ? Number(oldestReserve.saldo_pendiente)
               : Number(product.precio_venta) || 0;
             if (saldo > 0) {
-              await recordSalesInSupabase([{ product, qty: 1, origen: 'reservada', customPrice: saldo }]);
+              await recordSalesInSupabase([{ product, qty: 1, origen: 'reservada', customPrice: saldo, metodo_pago: el.salePaymentMethod.value || 'Efectivo' }]);
             }
           } else {
-            await recordSalesInSupabase([{ product, qty: 1, origen: 'reservada' }]);
+            await recordSalesInSupabase([{ product, qty: 1, origen: 'reservada', metodo_pago: el.salePaymentMethod.value || 'Efectivo' }]);
           }
         }
       } else {
@@ -1861,7 +1969,7 @@
           { cantidad_disponible: disp - 1 },
           'Venta registrada (-1 disponible)'
         );
-        if (updated) await recordSalesInSupabase([{ product, qty: 1, origen: 'disponible' }]);
+        if (updated) await recordSalesInSupabase([{ product, qty: 1, origen: 'disponible', metodo_pago: el.salePaymentMethod.value || 'Efectivo' }]);
       }
     }
 
@@ -1889,54 +1997,6 @@
       closeDetailModal();
       renderAll();
       showToast('Producto eliminado del inventario');
-    }
-
-    // Exportar CSV
-    function exportInventoryToCSV() {
-      if (state.products.length === 0) {
-        showToast('No hay productos para exportar', 'info');
-        return;
-      }
-      const headers = [
-        'ID',
-        'Codigo',
-        'Nombre',
-        'Categoria',
-        'Precio_Venta',
-        'Cantidad_Disponible',
-        'Cantidad_Reservada',
-        'Discos_BD',
-        'Contenido_Adicional',
-        'Imagen_URL',
-      ];
-      const csvEscape = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
-      const rows = state.products.map((p) =>
-        [
-          p.id,
-          p.codigo,
-          p.nombre,
-          p.categoria,
-          p.precio_venta,
-          p.cantidad_disponible,
-          p.cantidad_reservada,
-          p.discos_bd ?? 1,
-          p.contenido_adicional || '',
-          p.imagen_url || '',
-        ]
-          .map(csvEscape)
-          .join(',')
-      );
-      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `inventario_bluray_${new Date().toISOString().slice(0, 10)}.csv`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
-      showToast('Respaldo CSV descargado');
     }
 
     // Punto de Venta (Escáner QR + Carrito)
@@ -2107,8 +2167,9 @@
         totalSold += (Number(product.precio_venta) || 0) * item.qty;
       }
 
+      const posMethod = el.posPaymentMethod.value || 'Efectivo';
       if (soldRecords.length > 0) {
-        await recordSalesInSupabase(soldRecords);
+        await recordSalesInSupabase(soldRecords.map((r) => ({ ...r, metodo_pago: posMethod })));
       }
       state.posCart = [];
       renderAll();
@@ -2125,7 +2186,7 @@
     async function recordSalesInSupabase(items) {
       if (!supabaseClient || !state.session || !items.length) return;
       const vendedor = getCurrentSellerName();
-      const rows = items.map(({ product, qty, origen, customPrice }) => {
+      const rows = items.map(({ product, qty, origen, customPrice, metodo_pago }) => {
         const precio = customPrice !== undefined ? Number(customPrice) : (Number(product.precio_venta) || 0);
         return {
           producto_id: product.id,
@@ -2135,6 +2196,7 @@
           precio_unitario: precio,
           total: precio * qty,
           origen: origen || 'disponible',
+          metodo_pago: metodo_pago || 'Efectivo',
           vendedor,
         };
       });
@@ -2144,38 +2206,44 @@
       }
     }
 
-    async function openHistoryModal() {
-      if (!supabaseClient || !state.session) return;
-      el.historyModal.classList.remove('hidden');
-      el.historySummary.textContent = 'Cargando ventas...';
-      el.historyTableBody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-xs text-slate-400">Cargando...</td></tr>';
+    function getLocalDateStr(dateObj = new Date()) {
+      const d = new Date(dateObj);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
 
-      const { data, error } = await supabaseClient
-        .from('ventas')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(100);
+    function getFilteredHistorySales() {
+      const filterDate = el.historyDateFilter.value;
+      if (!filterDate) return state.salesHistory;
+      return state.salesHistory.filter((v) => v.created_at && getLocalDateStr(v.created_at) === filterDate);
+    }
 
-      if (error) {
-        el.historySummary.textContent = 'Tabla ventas no configurada o error al cargar';
-        el.historyTableBody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-xs text-red-500">${escapeHtml(error.message)}</td></tr>`;
-        return;
+    function renderHistoryTable() {
+      const list = getFilteredHistorySales();
+      const openList = list.filter((v) => !v.cerrado);
+      el.btnCloseCash.disabled = openList.length === 0;
+
+      let efectivoSum = 0;
+      let qrSum = 0;
+      for (const v of list) {
+        const amt = Number(v.total) || 0;
+        if ((v.metodo_pago || 'Efectivo') === 'QR') qrSum += amt;
+        else efectivoSum += amt;
       }
-
-      const list = data || [];
-      state.salesHistory = list;
-      el.btnCloseCash.disabled = list.length === 0;
-      const sum = list.reduce((acc, v) => acc + (Number(v.total) || 0), 0);
-      el.historySummary.textContent = `Últimas ${list.length} ventas · Total: ${formatCurrency(sum)}`;
+      const totalSum = efectivoSum + qrSum;
+      el.historySummary.textContent = `Efectivo: ${formatCurrency(efectivoSum)} · QR: ${formatCurrency(qrSum)} · Total: ${formatCurrency(totalSum)} (${list.length} ventas)`;
 
       if (list.length === 0) {
-        el.historyTableBody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-xs text-slate-400">Aún no hay ventas registradas.</td></tr>';
+        el.historyTableBody.innerHTML = '<tr><td colspan="8" class="py-8 text-center text-xs text-slate-400">No hay ventas para la fecha seleccionada.</td></tr>';
         return;
       }
 
       el.historyTableBody.innerHTML = list
         .map((v) => {
           const dt = v.created_at ? new Date(v.created_at).toLocaleString('es-BO', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+          const metodo = v.metodo_pago || 'Efectivo';
+          const badgeClass = metodo === 'QR'
+            ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+            : 'bg-emerald-50 text-emerald-700 border-emerald-200';
           return `
             <tr class="hover:bg-slate-50">
               <td class="py-2 px-3 text-xs text-slate-500 whitespace-nowrap">${escapeHtml(dt)}</td>
@@ -2183,11 +2251,75 @@
               <td class="py-2 px-3 font-mono text-xs font-bold text-indigo-600 whitespace-nowrap">${escapeHtml(v.codigo)}</td>
               <td class="py-2 px-3 text-slate-900 font-medium">${escapeHtml(v.nombre)}</td>
               <td class="py-2 px-3 text-center font-bold text-slate-800">${v.cantidad}</td>
+              <td class="py-2 px-3 whitespace-nowrap">
+                <span class="inline-flex px-2 py-0.5 rounded-full border text-[11px] font-semibold ${badgeClass}">${escapeHtml(metodo)}</span>
+              </td>
               <td class="py-2 px-3 text-right font-bold text-emerald-600 whitespace-nowrap">${formatCurrency(v.total)}</td>
+              <td class="py-2 px-3 text-center whitespace-nowrap">
+                <button type="button" data-delete-sale="${v.id}"
+                  class="px-2 py-0.5 rounded bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[11px] font-semibold transition">
+                  Eliminar
+                </button>
+              </td>
             </tr>
           `;
         })
         .join('');
+    }
+
+    async function deleteSaleFromHistory(saleId) {
+      const sale = state.salesHistory.find((v) => String(v.id) === String(saleId));
+      if (!sale || !supabaseClient) return;
+
+      const confirmDel = window.confirm(`¿Eliminar esta venta de "${sale.nombre}" (${formatCurrency(sale.total)})?`);
+      if (!confirmDel) return;
+
+      const qty = Number(sale.cantidad) || 0;
+      if (qty > 0 && sale.producto_id) {
+        const returnStock = window.confirm(`¿Devolver ${qty} unidad(es) al stock disponible de "${sale.codigo}"?`);
+        if (returnStock) {
+          const prod = state.products.find((p) => p.id === sale.producto_id);
+          if (prod) {
+            const disp = Number(prod.cantidad_disponible) || 0;
+            await updateProductInSupabase(prod.id, { cantidad_disponible: disp + qty });
+          }
+        }
+      }
+
+      const { error } = await supabaseClient.from('ventas').delete().eq('id', sale.id);
+      if (error) {
+        showToast('Error al eliminar venta: ' + error.message, 'error');
+        return;
+      }
+
+      state.salesHistory = state.salesHistory.filter((v) => v.id !== sale.id);
+      renderHistoryTable();
+      showToast('Venta eliminada del historial');
+    }
+
+    async function openHistoryModal() {
+      if (!supabaseClient || !state.session) return;
+      el.historyModal.classList.remove('hidden');
+      if (!el.historyDateFilter.value) {
+        el.historyDateFilter.value = getLocalDateStr();
+      }
+      el.historySummary.textContent = 'Cargando ventas...';
+      el.historyTableBody.innerHTML = '<tr><td colspan="8" class="py-8 text-center text-xs text-slate-400">Cargando...</td></tr>';
+
+      const { data, error } = await supabaseClient
+        .from('ventas')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(500);
+
+      if (error) {
+        el.historySummary.textContent = 'Tabla ventas no configurada o error al cargar';
+        el.historyTableBody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-xs text-red-500">${escapeHtml(error.message)}</td></tr>`;
+        return;
+      }
+
+      state.salesHistory = data || [];
+      renderHistoryTable();
     }
 
     function closeHistoryModal() {
@@ -2195,44 +2327,48 @@
     }
 
     async function handleCloseCashRegister() {
-      if (!supabaseClient || state.salesHistory.length === 0) return;
-      const total = state.salesHistory.reduce((acc, v) => acc + (Number(v.total) || 0), 0);
+      if (!supabaseClient) return;
+      const list = getFilteredHistorySales().filter((v) => !v.cerrado);
+      if (list.length === 0) return;
+
+      const total = list.reduce((acc, v) => acc + (Number(v.total) || 0), 0);
+      const localDate = el.historyDateFilter.value || getLocalDateStr();
       const ok = window.confirm(
-        `¿Cerrar caja ahora?\n\nVentas: ${state.salesHistory.length}\nTotal recaudado: ${formatCurrency(total)}\n\nSe descargará un respaldo CSV y se limpiará el historial del día en Supabase.`
+        `¿Cerrar caja del ${localDate}?\n\nVentas abiertas: ${list.length}\nTotal recaudado: ${formatCurrency(total)}\n\nSe descargará un respaldo CSV y se marcarán como cerradas en Supabase.`
       );
       if (!ok) return;
 
       el.btnCloseCash.disabled = true;
 
       // Descargar respaldo CSV del cierre
-      const headers = ['Fecha', 'Vendedor', 'Codigo', 'Producto', 'Cantidad', 'Precio_Unitario', 'Total', 'Origen'];
+      const headers = ['Fecha', 'Vendedor', 'Codigo', 'Producto', 'Cantidad', 'Precio_Unitario', 'Total', 'Metodo_Pago', 'Origen'];
       const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-      const rows = state.salesHistory.map((v) =>
-        [v.created_at, v.vendedor, v.codigo, v.nombre, v.cantidad, v.precio_unitario, v.total, v.origen].map(esc).join(',')
+      const rows = list.map((v) =>
+        [v.created_at, v.vendedor, v.codigo, v.nombre, v.cantidad, v.precio_unitario, v.total, v.metodo_pago || 'Efectivo', v.origen].map(esc).join(',')
       );
       const csv = '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `cierre_caja_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `cierre_caja_${localDate}.csv`;
       document.body.appendChild(a);
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
 
-      // Limpiar ventas del turno en Supabase
-      const ids = state.salesHistory.map((v) => v.id);
-      const { error } = await supabaseClient.from('ventas').delete().in('id', ids);
+      // Marcar ventas del turno como cerradas en Supabase
+      const ids = list.map((v) => v.id);
+      const { error } = await supabaseClient.from('ventas').update({ cerrado: true }).in('id', ids);
       if (error) {
-        showToast('Respaldo descargado, pero faltó permiso DELETE en ventas: ' + error.message, 'error');
+        showToast('Respaldo descargado, pero faltó permiso UPDATE en ventas: ' + error.message, 'error');
         el.btnCloseCash.disabled = false;
         return;
       }
 
-      state.salesHistory = [];
+      state.salesHistory = state.salesHistory.map((v) => (ids.includes(v.id) ? { ...v, cerrado: true } : v));
       showToast(`Caja cerrada por ${formatCurrency(total)}`);
-      await openHistoryModal();
+      renderHistoryTable();
     }
 
     // Descargar QR
@@ -2259,6 +2395,15 @@
 
     el.btnOpenPos.addEventListener('click', openPosModal);
     el.btnOpenHistory.addEventListener('click', openHistoryModal);
+    el.historyDateFilter.addEventListener('change', renderHistoryTable);
+    el.btnHistoryAllDates.addEventListener('click', () => {
+      el.historyDateFilter.value = '';
+      renderHistoryTable();
+    });
+    el.historyTableBody.addEventListener('click', (e) => {
+      const delBtn = e.target.closest('[data-delete-sale]');
+      if (delBtn) deleteSaleFromHistory(delBtn.dataset.deleteSale);
+    });
     el.btnCloseHistory.addEventListener('click', closeHistoryModal);
     el.btnCloseCash.addEventListener('click', handleCloseCashRegister);
     el.historyModal.addEventListener('click', (e) => {
@@ -2553,6 +2698,14 @@
       if (e.key !== 'Escape') return;
       if (!el.confirmDeleteModal.classList.contains('hidden')) {
         el.confirmDeleteModal.classList.add('hidden');
+      } else if (!el.reserveModal.classList.contains('hidden')) {
+        closeReserveModal();
+      } else if (!el.posModal.classList.contains('hidden')) {
+        closePosModal();
+      } else if (!el.historyModal.classList.contains('hidden')) {
+        closeHistoryModal();
+      } else if (!el.reservesHistoryModal.classList.contains('hidden')) {
+        closeReservesHistoryModal();
       } else if (!el.detailModal.classList.contains('hidden')) {
         closeDetailModal();
       } else if (!el.createModal.classList.contains('hidden')) {
