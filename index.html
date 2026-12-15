@@ -11,42 +11,39 @@
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
     @media print {
-      body * {
-        visibility: hidden !important;
+      @page { margin: 8mm; }
+      #auth-view, #app-view, #detail-modal, #pos-modal, #history-modal,
+      #reserves-history-modal, #create-modal, #reserve-modal,
+      #confirm-delete-modal, #toast-container,
+      #qr-print-header, #qr-print-controls {
+        display: none !important;
       }
       #qr-print-modal,
-      #qr-print-modal #qr-print-grid,
-      #qr-print-modal #qr-print-grid * {
-        visibility: visible !important;
-      }
-      #qr-print-modal {
+      #qr-print-modal > div,
+      #qr-print-modal .flex-1,
+      #qr-print-modal .lg\:col-span-3 {
         position: static !important;
-        background: white !important;
-        padding: 0 !important;
-        margin: 0 !important;
         display: block !important;
-        overflow: visible !important;
-      }
-      #qr-print-modal > div {
-        box-shadow: none !important;
-        border: none !important;
+        width: 100% !important;
         max-width: 100% !important;
+        height: auto !important;
         max-height: none !important;
         overflow: visible !important;
-      }
-      #qr-print-controls,
-      #qr-print-header {
-        display: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+        background: white !important;
       }
       #qr-print-grid {
         display: grid !important;
-        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        grid-template-columns: repeat(4, 1fr) !important;
         gap: 6px !important;
-        padding: 0 !important;
+        width: 100% !important;
       }
       .qr-label-card {
-        break-inside: avoid;
-        page-break-inside: avoid;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
       }
     }
   </style>
@@ -1929,15 +1926,27 @@
       openDetailModal(product.id);
     }
 
-    el.detailReservesList.addEventListener('click', (e) => {
+    el.detailReservesList.addEventListener('click', async (e) => {
       const deliverBtn = e.target.closest('[data-deliver-reserve]');
       if (deliverBtn) {
-        deliverSpecificReserve(Number(deliverBtn.dataset.deliverReserve) || deliverBtn.dataset.deliverReserve);
+        if (deliverBtn.disabled) return;
+        deliverBtn.disabled = true;
+        try {
+          await deliverSpecificReserve(Number(deliverBtn.dataset.deliverReserve) || deliverBtn.dataset.deliverReserve);
+        } finally {
+          deliverBtn.disabled = false;
+        }
         return;
       }
       const cancelBtn = e.target.closest('[data-cancel-reserve]');
       if (cancelBtn) {
-        cancelSpecificReserve(Number(cancelBtn.dataset.cancelReserve) || cancelBtn.dataset.cancelReserve);
+        if (cancelBtn.disabled) return;
+        cancelBtn.disabled = true;
+        try {
+          await cancelSpecificReserve(Number(cancelBtn.dataset.cancelReserve) || cancelBtn.dataset.cancelReserve);
+        } finally {
+          cancelBtn.disabled = false;
+        }
       }
     });
 
@@ -2868,11 +2877,15 @@
     el.qrPrintModal.addEventListener('click', (e) => {
       if (e.target === el.qrPrintModal) closeQrPrintModal();
     });
+    let qrPrintDebounceTimer = null;
     el.qrPrintCountsList.addEventListener('input', (e) => {
       const idx = e.target.dataset.qrCopyIdx;
       if (idx === undefined) return;
       qrPrintItems[Number(idx)].copies = Math.max(0, Number(e.target.value) || 0);
-      renderQrPrintPreview();
+      clearTimeout(qrPrintDebounceTimer);
+      qrPrintDebounceTimer = setTimeout(() => {
+        renderQrPrintPreview();
+      }, 200);
     });
     el.btnQrOnePerTitle.addEventListener('click', () => {
       qrPrintItems.forEach((item) => { item.copies = 1; });
