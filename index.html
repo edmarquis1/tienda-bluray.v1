@@ -87,6 +87,11 @@
             <span>📋 Historial</span>
           </button>
 
+          <button id="btn-open-reserves-history" type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hover:bg-amber-50 text-amber-800 border border-amber-300 text-sm font-medium transition">
+            <span>📅 Historial Reservas</span>
+          </button>
+
           <button id="btn-open-create" type="button"
             class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
             <span>+ Nuevo Blu-ray</span>
@@ -619,7 +624,7 @@
 
   <!-- MODAL NUEVA RESERVA -->
   <div id="reserve-modal" class="hidden fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-sm w-full p-6 space-y-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 space-y-4 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <h3 class="text-base font-bold text-slate-900">Registrar Reserva</h3>
         <button type="button" id="btn-close-reserve" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
@@ -631,10 +636,49 @@
             class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
         </div>
         <div>
-          <label for="reserve-date" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Fecha límite de recojo *</label>
+          <label for="reserve-phone" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Teléfono / WhatsApp (opcional)</label>
+          <input id="reserve-phone" type="tel" placeholder="Ej. 70012345"
+            class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+        <div>
+          <label for="reserve-date" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Fecha acordada de recojo *</label>
           <input id="reserve-date" type="date" required
             class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
         </div>
+        <div>
+          <label for="reserve-level" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nivel de Reserva *</label>
+          <select id="reserve-level"
+            class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+            <option value="1">Nivel 1 — De palabra (Sin adelanto)</option>
+            <option value="2">Nivel 2 — Adelanto (Límite +3 meses)</option>
+            <option value="3">Nivel 3 — Pagado completo (Tolerancia extendida)</option>
+          </select>
+        </div>
+
+        <div id="reserve-payment-box" class="hidden space-y-3 bg-amber-50/70 border border-amber-200 rounded-xl p-3">
+          <div id="reserve-tolerance-wrap" class="hidden">
+            <label for="reserve-tolerance" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Plazo de tolerancia</label>
+            <select id="reserve-tolerance"
+              class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+              <option value="6">+6 meses desde hoy</option>
+              <option value="12">+1 año desde hoy</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="reserve-paid" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Monto pagado</label>
+              <input id="reserve-paid" type="number" step="0.01" min="0"
+                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            </div>
+            <div>
+              <label for="reserve-limit-date" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Fecha límite</label>
+              <input id="reserve-limit-date" type="date"
+                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            </div>
+          </div>
+          <p id="reserve-balance-info" class="text-xs font-medium text-amber-800"></p>
+        </div>
+
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" id="btn-cancel-reserve" class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">
             Cancelar
@@ -644,6 +688,58 @@
           </button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL HISTORIAL DE RESERVAS -->
+  <div id="reserves-history-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-5xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Historial de Reservas</h2>
+          <p id="reserves-history-summary" class="text-xs text-slate-500">Cargando reservas...</p>
+        </div>
+        <button id="btn-close-reserves-history" type="button" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center text-xl leading-none">&times;</button>
+      </div>
+      <div class="px-6 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-end gap-3">
+        <div>
+          <label for="rh-filter-state" class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Estado</label>
+          <select id="rh-filter-state" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">
+            <option value="all">Todos</option>
+            <option value="activa">Activa</option>
+            <option value="completada">Completada</option>
+            <option value="vencida">Vencida</option>
+            <option value="cancelada">Cancelada</option>
+          </select>
+        </div>
+        <div>
+          <label for="rh-filter-from" class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Desde</label>
+          <input id="rh-filter-from" type="date" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+        </div>
+        <div>
+          <label for="rh-filter-to" class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Hasta</label>
+          <input id="rh-filter-to" type="date" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+        </div>
+        <button id="btn-rh-clear" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-medium text-slate-700">
+          Limpiar filtros
+        </button>
+      </div>
+      <div class="flex-1 overflow-auto p-6">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase">
+              <th class="py-2 pr-3">Cliente / Tel.</th>
+              <th class="py-2 px-3">Producto</th>
+              <th class="py-2 px-3">Nivel</th>
+              <th class="py-2 px-3">Acordada</th>
+              <th class="py-2 px-3">Límite</th>
+              <th class="py-2 px-3 text-right">Adelanto / Saldo</th>
+              <th class="py-2 pl-3">Estado</th>
+            </tr>
+          </thead>
+          <tbody id="reserves-history-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+        </table>
+      </div>
     </div>
   </div>
 
@@ -809,10 +905,27 @@
       reserveModal: document.getElementById('reserve-modal'),
       reserveForm: document.getElementById('reserve-form'),
       reserveClient: document.getElementById('reserve-client'),
+      reservePhone: document.getElementById('reserve-phone'),
       reserveDate: document.getElementById('reserve-date'),
+      reserveLevel: document.getElementById('reserve-level'),
+      reservePaymentBox: document.getElementById('reserve-payment-box'),
+      reserveToleranceWrap: document.getElementById('reserve-tolerance-wrap'),
+      reserveTolerance: document.getElementById('reserve-tolerance'),
+      reservePaid: document.getElementById('reserve-paid'),
+      reserveLimitDate: document.getElementById('reserve-limit-date'),
+      reserveBalanceInfo: document.getElementById('reserve-balance-info'),
       btnCloseReserve: document.getElementById('btn-close-reserve'),
       btnCancelReserve: document.getElementById('btn-cancel-reserve'),
       btnSubmitReserve: document.getElementById('btn-submit-reserve'),
+      btnOpenReservesHistory: document.getElementById('btn-open-reserves-history'),
+      reservesHistoryModal: document.getElementById('reserves-history-modal'),
+      btnCloseReservesHistory: document.getElementById('btn-close-reserves-history'),
+      reservesHistorySummary: document.getElementById('reserves-history-summary'),
+      reservesHistoryTableBody: document.getElementById('reserves-history-table-body'),
+      rhFilterState: document.getElementById('rh-filter-state'),
+      rhFilterFrom: document.getElementById('rh-filter-from'),
+      rhFilterTo: document.getElementById('rh-filter-to'),
+      btnRhClear: document.getElementById('btn-rh-clear'),
       saleSourceWrapper: document.getElementById('sale-source-wrapper'),
       saleSourceSelect: document.getElementById('sale-source-select'),
       btnActionSale: document.getElementById('btn-action-sale'),
@@ -1000,7 +1113,8 @@
       let expiredCount = 0;
 
       for (const r of (data || [])) {
-        if (r.fecha_recojo && r.fecha_recojo < todayStr) {
+        const limitDate = r.fecha_limite || r.fecha_recojo;
+        if (limitDate && limitDate < todayStr) {
           const { error: upErr } = await supabaseClient
             .from('reservas')
             .update({ estado: 'vencida' })
@@ -1374,14 +1488,28 @@
 
       const prodReserves = state.reserves.filter((r) => r.producto_id === product.id);
       if (prodReserves.length > 0) {
+        const now = new Date();
+        const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
         el.detailReservesBox.classList.remove('hidden');
         el.detailReservesList.innerHTML = prodReserves
-          .map((r) => `
-            <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-amber-200/80">
-              <span class="font-semibold text-slate-800 truncate">${escapeHtml(r.cliente_nombre)}</span>
-              <span class="text-amber-700 font-mono shrink-0">Recoge: ${escapeHtml(r.fecha_recojo)}</span>
-            </div>
-          `)
+          .map((r) => {
+            const limitDate = r.fecha_limite || r.fecha_recojo;
+            const isOverdueInGrace = r.fecha_recojo && r.fecha_recojo < todayStr && (!limitDate || limitDate >= todayStr);
+            const nivelBadge = r.nivel ? `N${r.nivel}` : 'N1';
+            const graceBadge = isOverdueInGrace
+              ? `<span class="px-1.5 py-0.5 rounded bg-yellow-100 text-yellow-800 border border-yellow-300 text-[10px] font-semibold">Atrasado (en plazo de tolerancia)</span>`
+              : '';
+            return `
+              <div class="flex flex-wrap items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-amber-200/80">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">${nivelBadge}</span>
+                  <span class="font-semibold text-slate-800 truncate">${escapeHtml(r.cliente_nombre)}</span>
+                  ${graceBadge}
+                </div>
+                <span class="text-amber-700 font-mono text-xs shrink-0">Recoge: ${escapeHtml(r.fecha_recojo)}${limitDate && limitDate !== r.fecha_recojo ? ` · Límite: ${escapeHtml(limitDate)}` : ''}</span>
+              </div>
+            `;
+          })
           .join('');
       } else {
         el.detailReservesBox.classList.add('hidden');
@@ -1480,6 +1608,48 @@
       el.editDetailsPanel.open = false;
     }
 
+    function addMonthsFromTodayStr(months) {
+      const d = new Date();
+      d.setMonth(d.getMonth() + months);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function updateReserveBalanceInfo() {
+      const product = state.products.find((p) => p.id === state.selectedProductId);
+      const precio = Number(product?.precio_venta) || 0;
+      const nivel = Number(el.reserveLevel.value) || 1;
+      const pagado = nivel === 1 ? 0 : Math.max(0, Number(el.reservePaid.value) || 0);
+      const saldo = Math.max(0, precio - pagado);
+      el.reserveBalanceInfo.textContent = `Precio: ${formatCurrency(precio)} · Pagado: ${formatCurrency(pagado)} · Saldo pendiente: ${formatCurrency(saldo)}`;
+    }
+
+    function updateReserveFormFields() {
+      const product = state.products.find((p) => p.id === state.selectedProductId);
+      const precio = Number(product?.precio_venta) || 0;
+      const nivel = Number(el.reserveLevel.value) || 1;
+
+      if (nivel === 1) {
+        el.reservePaymentBox.classList.add('hidden');
+        el.reserveToleranceWrap.classList.add('hidden');
+        el.reservePaid.value = '0';
+        el.reserveLimitDate.value = el.reserveDate.value;
+      } else if (nivel === 2) {
+        el.reservePaymentBox.classList.remove('hidden');
+        el.reserveToleranceWrap.classList.add('hidden');
+        el.reservePaid.readOnly = false;
+        el.reservePaid.value = (precio * 0.5).toFixed(2);
+        el.reserveLimitDate.value = addMonthsFromTodayStr(3);
+      } else {
+        el.reservePaymentBox.classList.remove('hidden');
+        el.reserveToleranceWrap.classList.remove('hidden');
+        el.reservePaid.readOnly = true;
+        el.reservePaid.value = precio.toFixed(2);
+        const months = Number(el.reserveTolerance.value) || 6;
+        el.reserveLimitDate.value = addMonthsFromTodayStr(months);
+      }
+      updateReserveBalanceInfo();
+    }
+
     function openReserveModal() {
       const product = state.products.find((p) => p.id === state.selectedProductId);
       if (!product) return;
@@ -1492,6 +1662,8 @@
       const tomorrow = new Date(Date.now() + 86400000);
       const tStr = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`;
       el.reserveDate.value = tStr;
+      el.reserveLevel.value = '1';
+      updateReserveFormFields();
       el.reserveModal.classList.remove('hidden');
       el.reserveClient.focus();
     }
@@ -1513,7 +1685,14 @@
       }
 
       const cliente = el.reserveClient.value.trim();
+      const telefono = el.reservePhone.value.trim() || null;
       const fecha = el.reserveDate.value;
+      const nivel = Number(el.reserveLevel.value) || 1;
+      const precio = Number(product.precio_venta) || 0;
+      const montoPagado = nivel === 1 ? 0 : (nivel === 3 ? precio : Math.max(0, Number(el.reservePaid.value) || 0));
+      const saldoPendiente = Math.max(0, precio - montoPagado);
+      const fechaLimite = nivel === 1 ? fecha : (el.reserveLimitDate.value || fecha);
+
       if (!cliente || !fecha) return;
 
       el.btnSubmitReserve.disabled = true;
@@ -1524,7 +1703,12 @@
           codigo: product.codigo,
           nombre_producto: product.nombre,
           cliente_nombre: cliente,
+          telefono,
+          nivel,
           fecha_recojo: fecha,
+          fecha_limite: fechaLimite,
+          monto_pagado: montoPagado,
+          saldo_pendiente: saldoPendiente,
           estado: 'activa',
           vendedor: getCurrentSellerName(),
         }])
@@ -1532,19 +1716,27 @@
         .single();
 
       if (resErr) {
-        showToast('Error al guardar reserva (¿creaste la tabla reservas?): ' + resErr.message, 'error');
+        showToast('Error al guardar reserva: ' + resErr.message, 'error');
         el.btnSubmitReserve.disabled = false;
         return;
       }
 
       if (resRow) state.reserves.push(resRow);
+      if ((nivel === 2 || nivel === 3) && montoPagado > 0) {
+        await recordSalesInSupabase([{
+          product,
+          qty: 1,
+          origen: nivel === 3 ? 'reserva_pagada' : 'reserva_adelanto',
+          customPrice: montoPagado,
+        }]);
+      }
       await updateProductInSupabase(
         product.id,
         {
           cantidad_disponible: disp - 1,
           cantidad_reservada: res + 1,
         },
-        `Reservado para ${cliente} (hasta ${fecha})`
+        `Reservado para ${cliente} (Nivel ${nivel}, límite ${fechaLimite})`
       );
       el.btnSubmitReserve.disabled = false;
       closeReserveModal();
@@ -1560,6 +1752,18 @@
         return;
       }
       el.btnActionUnreserve.disabled = true;
+
+      const oldestReserve = state.reserves.find((r) => r.producto_id === product.id);
+      if (oldestReserve && supabaseClient) {
+        const { error: cancelErr } = await supabaseClient
+          .from('reservas')
+          .update({ estado: 'cancelada' })
+          .eq('id', oldestReserve.id);
+        if (!cancelErr) {
+          state.reserves = state.reserves.filter((r) => r.id !== oldestReserve.id);
+        }
+      }
+
       await updateProductInSupabase(
         product.id,
         {
@@ -1621,12 +1825,31 @@
           return;
         }
         el.btnActionSale.disabled = true;
+        const oldestReserve = state.reserves.find((r) => r.producto_id === product.id);
         const updated = await updateProductInSupabase(
           product.id,
           { cantidad_reservada: res - 1 },
           'Venta de apartado completada (-1 reservado)'
         );
-        if (updated) await recordSalesInSupabase([{ product, qty: 1, origen: 'reservada' }]);
+        if (updated) {
+          if (oldestReserve && supabaseClient) {
+            const { error: compErr } = await supabaseClient
+              .from('reservas')
+              .update({ estado: 'completada' })
+              .eq('id', oldestReserve.id);
+            if (!compErr) {
+              state.reserves = state.reserves.filter((r) => r.id !== oldestReserve.id);
+            }
+            const saldo = oldestReserve.saldo_pendiente !== undefined && oldestReserve.saldo_pendiente !== null
+              ? Number(oldestReserve.saldo_pendiente)
+              : Number(product.precio_venta) || 0;
+            if (saldo > 0) {
+              await recordSalesInSupabase([{ product, qty: 1, origen: 'reservada', customPrice: saldo }]);
+            }
+          } else {
+            await recordSalesInSupabase([{ product, qty: 1, origen: 'reservada' }]);
+          }
+        }
       } else {
         if (disp <= 0) {
           showToast('No hay stock disponible para vender', 'error');
@@ -1902,8 +2125,8 @@
     async function recordSalesInSupabase(items) {
       if (!supabaseClient || !state.session || !items.length) return;
       const vendedor = getCurrentSellerName();
-      const rows = items.map(({ product, qty, origen }) => {
-        const precio = Number(product.precio_venta) || 0;
+      const rows = items.map(({ product, qty, origen, customPrice }) => {
+        const precio = customPrice !== undefined ? Number(customPrice) : (Number(product.precio_venta) || 0);
         return {
           producto_id: product.id,
           codigo: product.codigo,
@@ -2208,6 +2431,116 @@
       if (e.target === el.reserveModal) closeReserveModal();
     });
     el.reserveForm.addEventListener('submit', handleReserveSubmit);
+    el.reserveLevel.addEventListener('change', updateReserveFormFields);
+    el.reserveTolerance.addEventListener('change', updateReserveFormFields);
+    el.reservePaid.addEventListener('input', updateReserveBalanceInfo);
+    el.reserveDate.addEventListener('change', () => {
+      if (Number(el.reserveLevel.value) === 1) {
+        el.reserveLimitDate.value = el.reserveDate.value;
+      }
+    });
+
+    let allReservesHistory = [];
+
+    async function openReservesHistoryModal() {
+      if (!supabaseClient || !state.session) return;
+      el.reservesHistoryModal.classList.remove('hidden');
+      el.reservesHistorySummary.textContent = 'Cargando reservas...';
+      el.reservesHistoryTableBody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-xs text-slate-400">Cargando...</td></tr>';
+
+      const { data, error } = await supabaseClient
+        .from('reservas')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(500);
+
+      if (error) {
+        el.reservesHistorySummary.textContent = 'Error al cargar reservas: ' + error.message;
+        el.reservesHistoryTableBody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-xs text-red-500">No se pudieron cargar las reservas</td></tr>';
+        return;
+      }
+
+      allReservesHistory = data || [];
+      renderReservesHistoryTable();
+    }
+
+    function closeReservesHistoryModal() {
+      el.reservesHistoryModal.classList.add('hidden');
+    }
+
+    function renderReservesHistoryTable() {
+      const stateFilter = el.rhFilterState.value;
+      const fromDate = el.rhFilterFrom.value;
+      const toDate = el.rhFilterTo.value;
+
+      const filtered = allReservesHistory.filter((r) => {
+        if (stateFilter !== 'all' && r.estado !== stateFilter) return false;
+        const refDate = r.fecha_recojo || (r.created_at ? r.created_at.slice(0, 10) : '');
+        if (fromDate && refDate < fromDate) return false;
+        if (toDate && refDate > toDate) return false;
+        return true;
+      });
+
+      el.reservesHistorySummary.textContent = `Mostrando ${filtered.length} de ${allReservesHistory.length} reservas`;
+
+      if (filtered.length === 0) {
+        el.reservesHistoryTableBody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-xs text-slate-400">Sin reservas para los filtros seleccionados</td></tr>';
+        return;
+      }
+
+      const stateBadges = {
+        activa: 'bg-amber-100 text-amber-800 border-amber-200',
+        completada: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        vencida: 'bg-red-100 text-red-800 border-red-200',
+        cancelada: 'bg-slate-100 text-slate-700 border-slate-200',
+      };
+
+      el.reservesHistoryTableBody.innerHTML = filtered.map((r) => {
+        const badgeClass = stateBadges[r.estado] || 'bg-slate-100 text-slate-700 border-slate-200';
+        const pagado = Number(r.monto_pagado) || 0;
+        const saldo = Number(r.saldo_pendiente) || 0;
+        const nivel = r.nivel || 1;
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 pr-3">
+              <div class="font-semibold text-slate-800">${escapeHtml(r.cliente_nombre || '—')}</div>
+              <div class="text-xs text-slate-500">${escapeHtml(r.telefono || 'Sin teléfono')}</div>
+            </td>
+            <td class="py-2.5 px-3">
+              <div class="font-medium text-slate-800">${escapeHtml(r.nombre_producto || '—')}</div>
+              <div class="text-[11px] font-mono text-slate-500">${escapeHtml(r.codigo || '')}</div>
+            </td>
+            <td class="py-2.5 px-3 text-xs font-semibold text-slate-700">Nivel ${nivel}</td>
+            <td class="py-2.5 px-3 text-xs font-mono text-slate-700">${escapeHtml(r.fecha_recojo || '—')}</td>
+            <td class="py-2.5 px-3 text-xs font-mono text-slate-700">${escapeHtml(r.fecha_limite || r.fecha_recojo || '—')}</td>
+            <td class="py-2.5 px-3 text-right text-xs">
+              <div class="font-semibold text-emerald-700">${formatCurrency(pagado)}</div>
+              <div class="text-slate-500">Saldo: ${formatCurrency(saldo)}</div>
+            </td>
+            <td class="py-2.5 pl-3">
+              <span class="inline-flex px-2 py-0.5 rounded-full border text-[11px] font-semibold capitalize ${badgeClass}">
+                ${escapeHtml(r.estado || '—')}
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    el.btnOpenReservesHistory.addEventListener('click', openReservesHistoryModal);
+    el.btnCloseReservesHistory.addEventListener('click', closeReservesHistoryModal);
+    el.reservesHistoryModal.addEventListener('click', (e) => {
+      if (e.target === el.reservesHistoryModal) closeReservesHistoryModal();
+    });
+    el.rhFilterState.addEventListener('change', renderReservesHistoryTable);
+    el.rhFilterFrom.addEventListener('change', renderReservesHistoryTable);
+    el.rhFilterTo.addEventListener('change', renderReservesHistoryTable);
+    el.btnRhClear.addEventListener('click', () => {
+      el.rhFilterState.value = 'all';
+      el.rhFilterFrom.value = '';
+      el.rhFilterTo.value = '';
+      renderReservesHistoryTable();
+    });
     el.btnActionUnreserve.addEventListener('click', handleUnreserveAction);
     el.btnActionSale.addEventListener('click', handleSaleAction);
     el.btnDownloadQr.addEventListener('click', downloadQR);
