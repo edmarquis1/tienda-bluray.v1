@@ -38,7 +38,7 @@
       #qr-print-grid {
         display: grid !important;
         grid-template-columns: repeat(6, 1fr) !important;
-        gap: 4px !important;
+        gap: 3px !important;
         width: 100% !important;
       }
       .qr-label-card {
@@ -2913,17 +2913,14 @@
         for (let i = 0; i < copies; i++) {
           totalLabels += 1;
           const card = document.createElement('div');
-          card.className = 'qr-label-card border border-dashed border-slate-400 rounded-lg p-1.5 flex flex-col items-center justify-between text-center bg-white';
+          card.className = 'qr-label-card border border-dashed border-slate-400 rounded-lg p-1 flex flex-col items-center justify-between text-center bg-white';
           const qrBox = document.createElement('div');
-          qrBox.className = 'w-14 h-14 flex items-center justify-center mb-1';
+          qrBox.className = 'w-14 h-14 flex items-center justify-center mb-0.5';
           card.appendChild(qrBox);
 
           const info = document.createElement('div');
-          info.className = 'w-full space-y-0.5';
-          info.innerHTML = `
-            <div class="font-mono text-[9px] font-bold text-indigo-700">${escapeHtml(p.codigo)}</div>
-            <div class="text-[9px] font-semibold text-slate-800 leading-tight line-clamp-2">${escapeHtml(p.nombre)}</div>
-          `;
+          info.className = 'w-full';
+          info.innerHTML = `<div class="text-[9px] font-semibold text-slate-800 leading-tight line-clamp-2">${escapeHtml(p.nombre)}</div>`;
           card.appendChild(info);
           el.qrPrintGrid.appendChild(card);
 
