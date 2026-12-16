@@ -2873,13 +2873,17 @@
       // Descargar respaldo CSV del cierre (ventas + movimientos)
       const headers = ['Registro', 'Fecha', 'Vendedor', 'Codigo_Tipo', 'Producto_Descripcion', 'Cantidad', 'Precio_Unitario', 'Total_Monto', 'Metodo_Pago', 'Origen_SaldoDejado'];
       const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const b = computeCashBreakdown();
+      const inheritedRow = b.isInheritedBase
+        ? [['CAJA', localDate, getCurrentSellerName(), 'apertura_heredada', 'Saldo heredado de dias anteriores', 1, b.base, b.base, 'Efectivo', ''].map(esc).join(',')]
+        : [];
       const saleRows = list.map((v) =>
         ['VENTA', v.created_at, v.vendedor, v.codigo, v.nombre, v.cantidad, v.precio_unitario, v.total, v.metodo_pago || 'Efectivo', v.origen].map(esc).join(',')
       );
       const movRows = movs.map((m) =>
         ['CAJA', m.created_at, m.vendedor, m.tipo, m.descripcion || '', 1, m.monto, m.monto, m.metodo || 'Efectivo', m.saldo_dejado ?? ''].map(esc).join(',')
       );
-      const csv = '\uFEFF' + [headers.join(','), ...saleRows, ...movRows].join('\r\n');
+      const csv = '\uFEFF' + [headers.join(','), ...inheritedRow, ...saleRows, ...movRows].join('\r\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
