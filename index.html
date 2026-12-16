@@ -125,6 +125,11 @@
             <span>📋 Historial</span>
           </button>
 
+          <button id="btn-open-cash-panel" type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300 text-sm font-medium transition">
+            <span>💰 Caja / Gastos</span>
+          </button>
+
           <button id="btn-open-reserves-history" type="button"
             class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hover:bg-amber-50 text-amber-800 border border-amber-300 text-sm font-medium transition">
             <span>📅 Historial Reservas</span>
@@ -680,22 +685,97 @@
           <button type="button" id="btn-close-history" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
         </div>
       </div>
-      <div class="flex-1 overflow-auto p-4">
-        <table class="w-full text-left border-collapse text-sm">
-          <thead class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase">
-            <tr>
-              <th class="py-2.5 px-3">Fecha</th>
-              <th class="py-2.5 px-3">Vendedor</th>
-              <th class="py-2.5 px-3">Código</th>
-              <th class="py-2.5 px-3">Producto</th>
-              <th class="py-2.5 px-3 text-center">Cant.</th>
-              <th class="py-2.5 px-3">Pago</th>
-              <th class="py-2.5 px-3 text-right">Total</th>
-              <th class="py-2.5 px-3 text-center">Acción</th>
-            </tr>
-          </thead>
-          <tbody id="history-table-body" class="divide-y divide-slate-100"></tbody>
-        </table>
+      <div id="cash-breakdown-summary" class="px-6 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+        <span class="text-slate-500">Calculando caja...</span>
+      </div>
+
+      <div class="flex-1 overflow-auto p-4 space-y-5">
+        <!-- FORMULARIO RÁPIDO DE MOVIMIENTOS DE CAJA -->
+        <div id="cash-movement-panel" class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/70 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-700 uppercase tracking-wide">Movimiento de Caja</span>
+            <select id="cash-mov-type" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800">
+              <option value="apertura">💵 Saldo Inicial / Base en Tienda</option>
+              <option value="gasto">💸 Gasto del Día</option>
+              <option value="retiro_jefe">👔 Retiro del Jefe</option>
+            </select>
+          </div>
+
+          <form id="cash-mov-form" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+            <div class="sm:col-span-3">
+              <label id="cash-mov-amount-label" for="cash-mov-amount" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Monto (Bs) *</label>
+              <input id="cash-mov-amount" type="number" step="0.5" min="0" required placeholder="0.00"
+                class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-right" />
+            </div>
+
+            <div id="cash-mov-method-wrap" class="hidden sm:col-span-2">
+              <label for="cash-mov-method" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Método</label>
+              <select id="cash-mov-method" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold">
+                <option value="Efectivo">Efectivo</option>
+                <option value="QR">QR</option>
+              </select>
+            </div>
+
+            <div id="cash-mov-left-wrap" class="hidden sm:col-span-3">
+              <label for="cash-mov-left" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Nuevo saldo dejado (Bs)</label>
+              <input id="cash-mov-left" type="number" step="0.5" min="0" placeholder="Opcional"
+                class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-right" />
+            </div>
+
+            <div class="sm:col-span-5">
+              <label id="cash-mov-desc-label" for="cash-mov-desc" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Nota / Concepto</label>
+              <input id="cash-mov-desc" type="text" placeholder="Ej. Base de caja, Bolsas, Pasajes..."
+                class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+            </div>
+
+            <div class="sm:col-span-2">
+              <button id="btn-cash-mov-submit" type="submit"
+                class="w-full px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+                Registrar
+              </button>
+            </div>
+          </form>
+          <p id="cash-mov-helper" class="hidden text-[11px] font-medium text-indigo-700"></p>
+        </div>
+
+        <!-- TABLA DE VENTAS -->
+        <div>
+          <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wide mb-2">Ventas</h3>
+          <table class="w-full text-left border-collapse text-sm">
+            <thead class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase">
+              <tr>
+                <th class="py-2.5 px-3">Fecha</th>
+                <th class="py-2.5 px-3">Vendedor</th>
+                <th class="py-2.5 px-3">Código</th>
+                <th class="py-2.5 px-3">Producto</th>
+                <th class="py-2.5 px-3 text-center">Cant.</th>
+                <th class="py-2.5 px-3">Pago</th>
+                <th class="py-2.5 px-3 text-right">Total</th>
+                <th class="py-2.5 px-3 text-center">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="history-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+
+        <!-- TABLA DE MOVIMIENTOS DE CAJA -->
+        <div>
+          <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wide mb-2">Movimientos de Caja (Apertura, Gastos y Retiros)</h3>
+          <table class="w-full text-left border-collapse text-sm">
+            <thead class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase">
+              <tr>
+                <th class="py-2 px-3">Fecha</th>
+                <th class="py-2 px-3">Tipo</th>
+                <th class="py-2 px-3">Descripción</th>
+                <th class="py-2 px-3">Método</th>
+                <th class="py-2 px-3 text-right">Monto</th>
+                <th class="py-2 px-3 text-right">Saldo dejado</th>
+                <th class="py-2 px-3 text-center">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="cash-movements-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
@@ -907,6 +987,7 @@
       products: [],
       reserves: [],
       salesHistory: [],
+      cashMovements: [],
       search: '',
       category: 'Todos',
       viewTab: 'general', // 'general' | 'reservas'
@@ -1072,6 +1153,21 @@
       reservePaymentMethod: document.getElementById('reserve-payment-method'),
       historyDateFilter: document.getElementById('history-date-filter'),
       btnHistoryAllDates: document.getElementById('btn-history-all-dates'),
+      btnOpenCashPanel: document.getElementById('btn-open-cash-panel'),
+      cashBreakdownSummary: document.getElementById('cash-breakdown-summary'),
+      cashMovType: document.getElementById('cash-mov-type'),
+      cashMovForm: document.getElementById('cash-mov-form'),
+      cashMovAmountLabel: document.getElementById('cash-mov-amount-label'),
+      cashMovAmount: document.getElementById('cash-mov-amount'),
+      cashMovMethodWrap: document.getElementById('cash-mov-method-wrap'),
+      cashMovMethod: document.getElementById('cash-mov-method'),
+      cashMovLeftWrap: document.getElementById('cash-mov-left-wrap'),
+      cashMovLeft: document.getElementById('cash-mov-left'),
+      cashMovDescLabel: document.getElementById('cash-mov-desc-label'),
+      cashMovDesc: document.getElementById('cash-mov-desc'),
+      btnCashMovSubmit: document.getElementById('btn-cash-mov-submit'),
+      cashMovHelper: document.getElementById('cash-mov-helper'),
+      cashMovementsTableBody: document.getElementById('cash-movements-table-body'),
       btnActionSale: document.getElementById('btn-action-sale'),
       btnActionDelete: document.getElementById('btn-action-delete'),
 
@@ -2407,10 +2503,195 @@
       return state.salesHistory.filter((v) => v.created_at && getLocalDateStr(v.created_at) === filterDate);
     }
 
+    function getFilteredCashMovements() {
+      const filterDate = el.historyDateFilter.value;
+      if (!filterDate) return state.cashMovements;
+      return state.cashMovements.filter((m) => m.created_at && getLocalDateStr(m.created_at) === filterDate);
+    }
+
+    function computeCashBreakdown() {
+      const sales = getFilteredHistorySales();
+      const movs = getFilteredCashMovements();
+
+      let ventasEfectivo = 0;
+      let ventasQr = 0;
+      for (const v of sales) {
+        const amt = Number(v.total) || 0;
+        if ((v.metodo_pago || 'Efectivo') === 'QR') ventasQr += amt;
+        else ventasEfectivo += amt;
+      }
+
+      let base = 0;
+      let gastosEfectivo = 0;
+      let gastosQr = 0;
+      let retirosJefe = 0;
+
+      for (const m of movs) {
+        const amt = Number(m.monto) || 0;
+        if (m.tipo === 'apertura') {
+          base += amt;
+        } else if (m.tipo === 'gasto') {
+          if ((m.metodo_pago || 'Efectivo') === 'QR') gastosQr += amt;
+          else gastosEfectivo += amt;
+        } else if (m.tipo === 'retiro_jefe') {
+          retirosJefe += amt;
+        }
+      }
+
+      const efectivoFisico = base + ventasEfectivo - gastosEfectivo - retirosJefe;
+      const qrNeto = ventasQr - gastosQr;
+      return { base, ventasEfectivo, gastosEfectivo, retirosJefe, efectivoFisico, ventasQr, gastosQr, qrNeto };
+    }
+
+    function renderCashBreakdownAndMovements() {
+      const b = computeCashBreakdown();
+      el.cashBreakdownSummary.innerHTML = `
+        <span class="font-medium text-slate-600">Base: <strong class="text-slate-900">${formatCurrency(b.base)}</strong></span>
+        <span class="text-emerald-700 font-medium">+ Ventas Efec.: <strong>${formatCurrency(b.ventasEfectivo)}</strong></span>
+        <span class="text-red-600 font-medium">- Gastos Efec.: <strong>${formatCurrency(b.gastosEfectivo)}</strong></span>
+        <span class="text-amber-700 font-medium">- Retiros Jefe: <strong>${formatCurrency(b.retirosJefe)}</strong></span>
+        <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 font-bold">= Efectivo en Cajón: ${formatCurrency(b.efectivoFisico)}</span>
+        <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-900 font-bold">Total QR Neto: ${formatCurrency(b.qrNeto)}</span>
+      `;
+
+      if (el.cashMovType.value === 'retiro_jefe') {
+        el.cashMovHelper.textContent = `Efectivo físico actual en caja: ${formatCurrency(b.efectivoFisico)}`;
+        el.cashMovHelper.classList.remove('hidden');
+      } else {
+        el.cashMovHelper.classList.add('hidden');
+      }
+
+      const movs = getFilteredCashMovements();
+      if (movs.length === 0) {
+        el.cashMovementsTableBody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-xs text-slate-400">No hay movimientos de caja para la fecha seleccionada.</td></tr>';
+        return;
+      }
+
+      const typeBadges = {
+        apertura: { label: 'Apertura', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+        gasto: { label: 'Gasto', cls: 'bg-red-50 text-red-700 border-red-200' },
+        retiro_jefe: { label: 'Retiro Jefe', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
+      };
+
+      el.cashMovementsTableBody.innerHTML = movs
+        .map((m) => {
+          const dt = m.created_at ? new Date(m.created_at).toLocaleString('es-BO', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+          const badge = typeBadges[m.tipo] || { label: m.tipo || '—', cls: 'bg-slate-100 text-slate-700 border-slate-200' };
+          const metodo = m.metodo_pago || 'Efectivo';
+          const saldoDejado = m.saldo_dejado !== null && m.saldo_dejado !== undefined ? formatCurrency(m.saldo_dejado) : '—';
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2 px-3 text-xs text-slate-500 whitespace-nowrap">${escapeHtml(dt)}</td>
+              <td class="py-2 px-3 whitespace-nowrap">
+                <span class="inline-flex px-2 py-0.5 rounded-full border text-[11px] font-semibold ${badge.cls}">${escapeHtml(badge.label)}</span>
+              </td>
+              <td class="py-2 px-3 text-xs text-slate-800">${escapeHtml(m.descripcion || '—')}</td>
+              <td class="py-2 px-3 text-xs text-slate-600 whitespace-nowrap">${escapeHtml(metodo)}</td>
+              <td class="py-2 px-3 text-right font-bold text-slate-900 whitespace-nowrap">${formatCurrency(m.monto)}</td>
+              <td class="py-2 px-3 text-right text-xs font-mono text-slate-600 whitespace-nowrap">${saldoDejado}</td>
+              <td class="py-2 px-3 text-center whitespace-nowrap">
+                <button type="button" data-delete-mov="${m.id}"
+                  class="px-2 py-0.5 rounded bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[11px] font-semibold transition">
+                  Eliminar
+                </button>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+    }
+
+    function updateCashMovFormUI() {
+      const tipo = el.cashMovType.value;
+      el.cashMovAmount.value = '';
+      el.cashMovLeft.value = '';
+      el.cashMovDesc.value = '';
+      if (tipo === 'apertura') {
+        el.cashMovAmountLabel.textContent = 'Saldo inicial (Bs) *';
+        el.cashMovMethodWrap.classList.add('hidden');
+        el.cashMovLeftWrap.classList.add('hidden');
+        el.cashMovDescLabel.textContent = 'Nota (opcional)';
+        el.cashMovDesc.required = false;
+        el.cashMovDesc.placeholder = 'Ej. Base de caja turno mañana';
+      } else if (tipo === 'gasto') {
+        el.cashMovAmountLabel.textContent = 'Monto gasto (Bs) *';
+        el.cashMovMethodWrap.classList.remove('hidden');
+        el.cashMovLeftWrap.classList.add('hidden');
+        el.cashMovDescLabel.textContent = 'Concepto *';
+        el.cashMovDesc.required = true;
+        el.cashMovDesc.placeholder = 'Ej. Bolsas, Tinta, Pasajes...';
+      } else {
+        el.cashMovAmountLabel.textContent = 'Monto retirado (Bs) *';
+        el.cashMovMethodWrap.classList.add('hidden');
+        el.cashMovLeftWrap.classList.remove('hidden');
+        el.cashMovDescLabel.textContent = 'Nota (opcional)';
+        el.cashMovDesc.required = false;
+        el.cashMovDesc.placeholder = 'Ej. Retiro de cierre parcial';
+      }
+      renderCashBreakdownAndMovements();
+    }
+
+    async function handleCashMovSubmit(e) {
+      e.preventDefault();
+      if (!supabaseClient || !state.session) return;
+      const tipo = el.cashMovType.value;
+      const monto = Math.max(0, Number(el.cashMovAmount.value) || 0);
+      const metodo = tipo === 'gasto' ? (el.cashMovMethod.value || 'Efectivo') : 'Efectivo';
+      const descripcion = el.cashMovDesc.value.trim() || null;
+      const saldoDejado = tipo === 'retiro_jefe' && el.cashMovLeft.value !== ''
+        ? Math.max(0, Number(el.cashMovLeft.value) || 0)
+        : null;
+
+      if (monto <= 0 && tipo !== 'apertura') {
+        showToast('Ingresa un monto mayor a 0', 'error');
+        return;
+      }
+
+      el.btnCashMovSubmit.disabled = true;
+      const { data, error } = await supabaseClient
+        .from('movimientos_caja')
+        .insert([{
+          tipo,
+          monto,
+          metodo_pago: metodo,
+          descripcion,
+          saldo_dejado: saldoDejado,
+          vendedor: getCurrentSellerName(),
+        }])
+        .select()
+        .single();
+      el.btnCashMovSubmit.disabled = false;
+
+      if (error) {
+        showToast('Error al registrar movimiento: ' + error.message, 'error');
+        return;
+      }
+
+      if (data) state.cashMovements.unshift(data);
+      updateCashMovFormUI();
+      showToast('Movimiento de caja registrado');
+    }
+
+    async function deleteCashMovement(movId) {
+      const mov = state.cashMovements.find((m) => String(m.id) === String(movId));
+      if (!mov || !supabaseClient) return;
+      if (!window.confirm(`¿Eliminar este movimiento (${mov.tipo} · ${formatCurrency(mov.monto)})?`)) return;
+
+      const { error } = await supabaseClient.from('movimientos_caja').delete().eq('id', mov.id);
+      if (error) {
+        showToast('Error al eliminar movimiento: ' + error.message, 'error');
+        return;
+      }
+      state.cashMovements = state.cashMovements.filter((m) => m.id !== mov.id);
+      renderCashBreakdownAndMovements();
+      showToast('Movimiento eliminado');
+    }
+
     function renderHistoryTable() {
       const list = getFilteredHistorySales();
-      const openList = list.filter((v) => !v.cerrado);
-      el.btnCloseCash.disabled = openList.length === 0;
+      const openSales = list.filter((v) => !v.cerrado);
+      const openMovs = getFilteredCashMovements().filter((m) => !m.cerrado);
+      el.btnCloseCash.disabled = openSales.length === 0 && openMovs.length === 0;
 
       let efectivoSum = 0;
       let qrSum = 0;
@@ -2484,6 +2765,7 @@
 
       state.salesHistory = state.salesHistory.filter((v) => v.id !== sale.id);
       renderHistoryTable();
+      renderCashBreakdownAndMovements();
       showToast('Venta eliminada del historial');
     }
 
@@ -2493,23 +2775,25 @@
       if (!el.historyDateFilter.value) {
         el.historyDateFilter.value = getLocalDateStr();
       }
-      el.historySummary.textContent = 'Cargando ventas...';
+      el.historySummary.textContent = 'Cargando ventas y caja...';
       el.historyTableBody.innerHTML = '<tr><td colspan="8" class="py-8 text-center text-xs text-slate-400">Cargando...</td></tr>';
+      el.cashMovementsTableBody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-xs text-slate-400">Cargando...</td></tr>';
 
-      const { data, error } = await supabaseClient
-        .from('ventas')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(500);
+      const [salesRes, movsRes] = await Promise.all([
+        supabaseClient.from('ventas').select('*').order('created_at', { ascending: false }).limit(500),
+        supabaseClient.from('movimientos_caja').select('*').order('created_at', { ascending: false }).limit(500),
+      ]);
 
-      if (error) {
+      if (salesRes.error) {
         el.historySummary.textContent = 'Tabla ventas no configurada o error al cargar';
-        el.historyTableBody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-xs text-red-500">${escapeHtml(error.message)}</td></tr>`;
+        el.historyTableBody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-xs text-red-500">${escapeHtml(salesRes.error.message)}</td></tr>`;
         return;
       }
 
-      state.salesHistory = data || [];
+      state.salesHistory = salesRes.data || [];
+      state.cashMovements = movsRes.error ? [] : (movsRes.data || []);
       renderHistoryTable();
+      updateCashMovFormUI();
     }
 
     function closeHistoryModal() {
@@ -2519,24 +2803,28 @@
     async function handleCloseCashRegister() {
       if (!supabaseClient) return;
       const list = getFilteredHistorySales().filter((v) => !v.cerrado);
-      if (list.length === 0) return;
+      const movs = getFilteredCashMovements().filter((m) => !m.cerrado);
+      if (list.length === 0 && movs.length === 0) return;
 
       const total = list.reduce((acc, v) => acc + (Number(v.total) || 0), 0);
       const localDate = el.historyDateFilter.value || getLocalDateStr();
       const ok = window.confirm(
-        `¿Cerrar caja del ${localDate}?\n\nVentas abiertas: ${list.length}\nTotal recaudado: ${formatCurrency(total)}\n\nSe descargará un respaldo CSV y se marcarán como cerradas en Supabase.`
+        `¿Cerrar caja del ${localDate}?\n\nVentas abiertas: ${list.length} (${formatCurrency(total)})\nMovimientos abiertos: ${movs.length}\n\nSe descargará un respaldo CSV y se marcarán como cerrados en Supabase.`
       );
       if (!ok) return;
 
       el.btnCloseCash.disabled = true;
 
-      // Descargar respaldo CSV del cierre
-      const headers = ['Fecha', 'Vendedor', 'Codigo', 'Producto', 'Cantidad', 'Precio_Unitario', 'Total', 'Metodo_Pago', 'Origen'];
+      // Descargar respaldo CSV del cierre (ventas + movimientos)
+      const headers = ['Registro', 'Fecha', 'Vendedor', 'Codigo_Tipo', 'Producto_Descripcion', 'Cantidad', 'Precio_Unitario', 'Total_Monto', 'Metodo_Pago', 'Origen_SaldoDejado'];
       const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-      const rows = list.map((v) =>
-        [v.created_at, v.vendedor, v.codigo, v.nombre, v.cantidad, v.precio_unitario, v.total, v.metodo_pago || 'Efectivo', v.origen].map(esc).join(',')
+      const saleRows = list.map((v) =>
+        ['VENTA', v.created_at, v.vendedor, v.codigo, v.nombre, v.cantidad, v.precio_unitario, v.total, v.metodo_pago || 'Efectivo', v.origen].map(esc).join(',')
       );
-      const csv = '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
+      const movRows = movs.map((m) =>
+        ['CAJA', m.created_at, m.vendedor, m.tipo, m.descripcion || '', 1, m.monto, m.monto, m.metodo_pago || 'Efectivo', m.saldo_dejado ?? ''].map(esc).join(',')
+      );
+      const csv = '\uFEFF' + [headers.join(','), ...saleRows, ...movRows].join('\r\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -2548,17 +2836,31 @@
       URL.revokeObjectURL(url);
 
       // Marcar ventas del turno como cerradas en Supabase
-      const ids = list.map((v) => v.id);
-      const { error } = await supabaseClient.from('ventas').update({ cerrado: true }).in('id', ids);
-      if (error) {
-        showToast('Respaldo descargado, pero faltó permiso UPDATE en ventas: ' + error.message, 'error');
-        el.btnCloseCash.disabled = false;
-        return;
+      const saleIds = list.map((v) => v.id);
+      if (saleIds.length > 0) {
+        const { error } = await supabaseClient.from('ventas').update({ cerrado: true }).in('id', saleIds);
+        if (error) {
+          showToast('Respaldo descargado, pero faltó permiso UPDATE en ventas: ' + error.message, 'error');
+          el.btnCloseCash.disabled = false;
+          return;
+        }
+        state.salesHistory = state.salesHistory.map((v) => (saleIds.includes(v.id) ? { ...v, cerrado: true } : v));
       }
 
-      state.salesHistory = state.salesHistory.map((v) => (ids.includes(v.id) ? { ...v, cerrado: true } : v));
+      // Marcar movimientos de caja como cerrados en Supabase
+      const movIds = movs.map((m) => m.id);
+      if (movIds.length > 0) {
+        const { error: movErr } = await supabaseClient.from('movimientos_caja').update({ cerrado: true }).in('id', movIds);
+        if (movErr) {
+          showToast('Ventas cerradas, pero faltó permiso UPDATE en movimientos_caja: ' + movErr.message, 'error');
+        } else {
+          state.cashMovements = state.cashMovements.map((m) => (movIds.includes(m.id) ? { ...m, cerrado: true } : m));
+        }
+      }
+
       showToast(`Caja cerrada por ${formatCurrency(total)}`);
       renderHistoryTable();
+      renderCashBreakdownAndMovements();
     }
 
     // Descargar QR
@@ -2585,10 +2887,36 @@
 
     el.btnOpenPos.addEventListener('click', openPosModal);
     el.btnOpenHistory.addEventListener('click', openHistoryModal);
-    el.historyDateFilter.addEventListener('change', renderHistoryTable);
+    el.btnOpenCashPanel.addEventListener('click', async () => {
+      await openHistoryModal();
+      el.cashMovAmount.focus();
+    });
+    el.historyDateFilter.addEventListener('change', () => {
+      renderHistoryTable();
+      renderCashBreakdownAndMovements();
+    });
     el.btnHistoryAllDates.addEventListener('click', () => {
       el.historyDateFilter.value = '';
       renderHistoryTable();
+      renderCashBreakdownAndMovements();
+    });
+    el.cashMovType.addEventListener('change', updateCashMovFormUI);
+    el.cashMovForm.addEventListener('submit', handleCashMovSubmit);
+    el.cashMovLeft.addEventListener('input', () => {
+      if (el.cashMovType.value !== 'retiro_jefe' || el.cashMovLeft.value === '') return;
+      const { efectivoFisico } = computeCashBreakdown();
+      const left = Math.max(0, Number(el.cashMovLeft.value) || 0);
+      el.cashMovAmount.value = Math.max(0, efectivoFisico - left).toFixed(2);
+    });
+    el.cashMovAmount.addEventListener('input', () => {
+      if (el.cashMovType.value !== 'retiro_jefe' || el.cashMovAmount.value === '') return;
+      const { efectivoFisico } = computeCashBreakdown();
+      const withdrawn = Math.max(0, Number(el.cashMovAmount.value) || 0);
+      el.cashMovLeft.value = Math.max(0, efectivoFisico - withdrawn).toFixed(2);
+    });
+    el.cashMovementsTableBody.addEventListener('click', (e) => {
+      const delBtn = e.target.closest('[data-delete-mov]');
+      if (delBtn) deleteCashMovement(delBtn.dataset.deleteMov);
     });
     el.historyTableBody.addEventListener('click', (e) => {
       const delBtn = e.target.closest('[data-delete-sale]');
