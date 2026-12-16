@@ -122,12 +122,7 @@
 
           <button id="btn-open-history" type="button"
             class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-sm font-medium transition">
-            <span>📋 Historial</span>
-          </button>
-
-          <button id="btn-open-cash-panel" type="button"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300 text-sm font-medium transition">
-            <span>💰 Caja / Gastos</span>
+            <span>💰 Ventas y Caja</span>
           </button>
 
           <button id="btn-open-reserves-history" type="button"
@@ -1153,7 +1148,6 @@
       reservePaymentMethod: document.getElementById('reserve-payment-method'),
       historyDateFilter: document.getElementById('history-date-filter'),
       btnHistoryAllDates: document.getElementById('btn-history-all-dates'),
-      btnOpenCashPanel: document.getElementById('btn-open-cash-panel'),
       cashBreakdownSummary: document.getElementById('cash-breakdown-summary'),
       cashMovType: document.getElementById('cash-mov-type'),
       cashMovForm: document.getElementById('cash-mov-form'),
@@ -2946,10 +2940,6 @@
 
     el.btnOpenPos.addEventListener('click', openPosModal);
     el.btnOpenHistory.addEventListener('click', openHistoryModal);
-    el.btnOpenCashPanel.addEventListener('click', async () => {
-      await openHistoryModal();
-      el.cashMovAmount.focus();
-    });
     el.historyDateFilter.addEventListener('change', () => {
       renderHistoryTable();
       renderCashBreakdownAndMovements();
