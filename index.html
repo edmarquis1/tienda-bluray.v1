@@ -705,7 +705,7 @@
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-6xl w-full max-h-[92vh] flex flex-col overflow-hidden">
       <div id="qr-print-header" class="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="text-lg font-bold text-slate-900">Imprimir Etiquetas QR (Stock Disponible)</h2>
+          <h2 id="qr-print-title" class="text-lg font-bold text-slate-900">Imprimir Etiquetas QR · Stock Disponible</h2>
           <p id="qr-print-summary" class="text-xs text-slate-500">0 etiquetas listas para imprimir</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
@@ -2890,6 +2890,12 @@
 
     function loadQrPrintItems() {
       const filter = el.qrPrintFilter?.value || 'stock';
+      const titleEl = document.getElementById('qr-print-title');
+      if (titleEl) {
+        if (filter === 'out-of-stock') titleEl.textContent = 'Imprimir Etiquetas QR · Sin Stock';
+        else if (filter === 'all') titleEl.textContent = 'Imprimir Etiquetas QR · Todos los Productos';
+        else titleEl.textContent = 'Imprimir Etiquetas QR · Stock Disponible';
+      }
       let filtered = [];
       if (filter === 'stock') {
         filtered = state.products.filter((p) => (Number(p.cantidad_disponible) || 0) > 0);
