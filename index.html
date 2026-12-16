@@ -2067,6 +2067,7 @@
           'Venta de apartado completada (-1 reservado)'
         );
         if (updated) {
+          const saleDiscount = Math.max(0, Number(el.saleDiscountInput?.value) || 0);
           if (oldestReserve && supabaseClient) {
             const { error: compErr } = await supabaseClient
               .from('reservas')
@@ -2079,12 +2080,16 @@
               ? Number(oldestReserve.saldo_pendiente)
               : Number(product.precio_venta) || 0;
             if (saldo > 0) {
-              await recordSalesInSupabase([{ product, qty: 1, origen: 'reservada', customPrice: saldo, metodo_pago: el.salePaymentMethod.value || 'Efectivo' }]);
+              const finalSaldo = Math.max(0, saldo - saleDiscount);
+              await recordSalesInSupabase([{ product, qty: 1, origen: 'reservada', customPrice: finalSaldo, metodo_pago: el.salePaymentMethod.value || 'Efectivo' }]);
             }
           } else {
-            await recordSalesInSupabase([{ product, qty: 1, origen: 'reservada', metodo_pago: el.salePaymentMethod.value || 'Efectivo' }]);
+            const basePrice = Number(product.precio_venta) || 0;
+            const finalPrice = Math.max(0, basePrice - saleDiscount);
+            await recordSalesInSupabase([{ product, qty: 1, origen: 'reservada', customPrice: finalPrice, metodo_pago: el.salePaymentMethod.value || 'Efectivo' }]);
           }
         }
+        if (el.saleDiscountInput) el.saleDiscountInput.value = '0';
       } else {
         if (disp <= 0) {
           showToast('No hay stock disponible para vender', 'error');
@@ -2337,23 +2342,30 @@
       const posMethod = el.posPaymentMethod.value || 'Efectivo';
       const rawDiscount = Math.max(0, Number(el.posDiscountInput?.value) || 0);
       const discount = Math.min(totalSold, rawDiscount);
-      const factor = totalSold > 0 ? Math.max(0, (totalSold - discount) / totalSold) : 1;
+      const finalTotal = Math.max(0, Number((totalSold - discount).toFixed(2)));
+      const factor = totalSold > 0 ? Math.max(0, finalTotal / totalSold) : 1;
 
       if (soldRecords.length > 0) {
-        await recordSalesInSupabase(
-          soldRecords.map((r) => {
-            const unitPrice = Number(r.product.precio_venta) || 0;
-            const effectiveUnitPrice = Number((unitPrice * factor).toFixed(2));
-            return { ...r, metodo_pago: posMethod, customPrice: effectiveUnitPrice };
-          })
-        );
+        let accumulated = 0;
+        const recordsToSave = soldRecords.map((r, idx) => {
+          const unitPrice = Number(r.product.precio_venta) || 0;
+          let effectiveUnitPrice = Number((unitPrice * factor).toFixed(2));
+          if (idx === soldRecords.length - 1 && r.qty > 0) {
+            const remaining = Math.max(0, Number((finalTotal - accumulated).toFixed(2)));
+            effectiveUnitPrice = Number((remaining / r.qty).toFixed(2));
+          } else {
+            accumulated += effectiveUnitPrice * r.qty;
+          }
+          return { ...r, metodo_pago: posMethod, customPrice: effectiveUnitPrice };
+        });
+        await recordSalesInSupabase(recordsToSave);
       }
       if (el.posDiscountInput) el.posDiscountInput.value = '0';
       state.posCart = [];
       renderAll();
       renderPosCart();
       await closePosModal();
-      showToast(`Venta confirmada por ${formatCurrency(totalSold)}`);
+      showToast(`Venta confirmada por ${formatCurrency(finalTotal)}`);
     }
 
     // Historial de Ventas (Supabase)
