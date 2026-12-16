@@ -2531,14 +2531,31 @@
         if (m.tipo === 'apertura') {
           base += amt;
         } else if (m.tipo === 'gasto') {
-          if ((m.metodo_pago || 'Efectivo') === 'QR') gastosQr += amt;
+          if ((m.metodo || 'Efectivo') === 'QR') gastosQr += amt;
           else gastosEfectivo += amt;
         } else if (m.tipo === 'retiro_jefe') {
           retirosJefe += amt;
         }
       }
 
-      const efectivoFisico = base + ventasEfectivo - gastosEfectivo - retirosJefe;
+      const retirosConSaldo = movs
+        .filter((m) => m.tipo === 'retiro_jefe' && m.saldo_dejado !== null && m.saldo_dejado !== undefined)
+        .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+      let efectivoFisico;
+      if (retirosConSaldo.length > 0) {
+        const ultimoRetiro = retirosConSaldo[0];
+        const retiroTime = new Date(ultimoRetiro.created_at).getTime();
+        const ventasPost = sales
+          .filter((v) => (v.metodo_pago || 'Efectivo') !== 'QR' && v.created_at && new Date(v.created_at).getTime() > retiroTime)
+          .reduce((acc, v) => acc + (Number(v.total) || 0), 0);
+        const gastosPost = movs
+          .filter((m) => m.tipo === 'gasto' && (m.metodo || 'Efectivo') !== 'QR' && m.created_at && new Date(m.created_at).getTime() > retiroTime)
+          .reduce((acc, m) => acc + (Number(m.monto) || 0), 0);
+        efectivoFisico = Number(ultimoRetiro.saldo_dejado) + ventasPost - gastosPost;
+      } else {
+        efectivoFisico = base + ventasEfectivo - gastosEfectivo - retirosJefe;
+      }
       const qrNeto = ventasQr - gastosQr;
       return { base, ventasEfectivo, gastosEfectivo, retirosJefe, efectivoFisico, ventasQr, gastosQr, qrNeto };
     }
@@ -2577,7 +2594,7 @@
         .map((m) => {
           const dt = m.created_at ? new Date(m.created_at).toLocaleString('es-BO', { dateStyle: 'short', timeStyle: 'short' }) : '—';
           const badge = typeBadges[m.tipo] || { label: m.tipo || '—', cls: 'bg-slate-100 text-slate-700 border-slate-200' };
-          const metodo = m.metodo_pago || 'Efectivo';
+          const metodo = m.metodo || 'Efectivo';
           const saldoDejado = m.saldo_dejado !== null && m.saldo_dejado !== undefined ? formatCurrency(m.saldo_dejado) : '—';
           return `
             <tr class="hover:bg-slate-50">
@@ -2637,12 +2654,17 @@
       const tipo = el.cashMovType.value;
       const monto = Math.max(0, Number(el.cashMovAmount.value) || 0);
       const metodo = tipo === 'gasto' ? (el.cashMovMethod.value || 'Efectivo') : 'Efectivo';
-      const descripcion = el.cashMovDesc.value.trim() || null;
+      const defaultDescs = {
+        apertura: 'Apertura de caja',
+        gasto: 'Gasto operativo',
+        retiro_jefe: 'Retiro del jefe',
+      };
+      const descripcion = el.cashMovDesc.value.trim() || defaultDescs[tipo] || 'Movimiento de caja';
       const saldoDejado = tipo === 'retiro_jefe' && el.cashMovLeft.value !== ''
         ? Math.max(0, Number(el.cashMovLeft.value) || 0)
         : null;
 
-      if (monto <= 0 && tipo !== 'apertura') {
+      if (monto <= 0 && tipo !== 'apertura' && !(tipo === 'retiro_jefe' && saldoDejado !== null)) {
         showToast('Ingresa un monto mayor a 0', 'error');
         return;
       }
@@ -2653,7 +2675,7 @@
         .insert([{
           tipo,
           monto,
-          metodo_pago: metodo,
+          metodo,
           descripcion,
           saldo_dejado: saldoDejado,
           vendedor: getCurrentSellerName(),
@@ -2822,7 +2844,7 @@
         ['VENTA', v.created_at, v.vendedor, v.codigo, v.nombre, v.cantidad, v.precio_unitario, v.total, v.metodo_pago || 'Efectivo', v.origen].map(esc).join(',')
       );
       const movRows = movs.map((m) =>
-        ['CAJA', m.created_at, m.vendedor, m.tipo, m.descripcion || '', 1, m.monto, m.monto, m.metodo_pago || 'Efectivo', m.saldo_dejado ?? ''].map(esc).join(',')
+        ['CAJA', m.created_at, m.vendedor, m.tipo, m.descripcion || '', 1, m.monto, m.monto, m.metodo || 'Efectivo', m.saldo_dejado ?? ''].map(esc).join(',')
       );
       const csv = '\uFEFF' + [headers.join(','), ...saleRows, ...movRows].join('\r\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
