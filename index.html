@@ -708,7 +708,13 @@
           <h2 class="text-lg font-bold text-slate-900">Imprimir Etiquetas QR (Stock Disponible)</h2>
           <p id="qr-print-summary" class="text-xs text-slate-500">0 etiquetas listas para imprimir</p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="qr-print-filter"
+            class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-semibold">
+            <option value="stock" selected>Solo con stock</option>
+            <option value="out-of-stock">Solo sin stock</option>
+            <option value="all">Todos</option>
+          </select>
           <button id="btn-qr-one-per-title" type="button"
             class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
             1 por título
@@ -961,6 +967,7 @@
       btnViewGrid: document.getElementById('btn-view-grid'),
       btnOpenQrPrint: document.getElementById('btn-open-qr-print'),
       qrPrintModal: document.getElementById('qr-print-modal'),
+      qrPrintFilter: document.getElementById('qr-print-filter'),
       qrPrintSummary: document.getElementById('qr-print-summary'),
       qrPrintCountsList: document.getElementById('qr-print-counts-list'),
       qrPrintGrid: document.getElementById('qr-print-grid'),
@@ -2869,19 +2876,30 @@
 
     let qrPrintItems = [];
 
-    function openQrPrintModal() {
-      const available = state.products.filter((p) => (Number(p.cantidad_disponible) || 0) > 0);
-      if (available.length === 0) {
-        showToast('No hay productos con stock disponible para imprimir', 'info');
-        return;
+    function loadQrPrintItems() {
+      const filter = el.qrPrintFilter?.value || 'stock';
+      let filtered = [];
+      if (filter === 'stock') {
+        filtered = state.products.filter((p) => (Number(p.cantidad_disponible) || 0) > 0);
+        qrPrintItems = filtered.map((p) => ({ product: p, copies: Number(p.cantidad_disponible) || 1 }));
+      } else if (filter === 'out-of-stock') {
+        filtered = state.products.filter((p) => (Number(p.cantidad_disponible) || 0) === 0);
+        qrPrintItems = filtered.map((p) => ({ product: p, copies: 1 }));
+      } else {
+        filtered = state.products;
+        qrPrintItems = filtered.map((p) => ({ product: p, copies: Math.max(1, Number(p.cantidad_disponible) || 1) }));
       }
-      qrPrintItems = available.map((p) => ({
-        product: p,
-        copies: Number(p.cantidad_disponible) || 1,
-      }));
-      el.qrPrintModal.classList.remove('hidden');
+      if (qrPrintItems.length === 0) {
+        showToast('No hay productos para el filtro seleccionado', 'info');
+      }
       renderQrPrintCounts();
       renderQrPrintPreview();
+    }
+
+    function openQrPrintModal() {
+      el.qrPrintFilter.value = 'stock';
+      el.qrPrintModal.classList.remove('hidden');
+      loadQrPrintItems();
     }
 
     function closeQrPrintModal() {
@@ -2942,6 +2960,7 @@
     }
 
     el.btnOpenQrPrint.addEventListener('click', openQrPrintModal);
+    el.qrPrintFilter.addEventListener('change', loadQrPrintItems);
     el.btnCloseQrPrint.addEventListener('click', closeQrPrintModal);
     el.qrPrintModal.addEventListener('click', (e) => {
       if (e.target === el.qrPrintModal) closeQrPrintModal();
@@ -2962,7 +2981,10 @@
       renderQrPrintPreview();
     });
     el.btnQrMatchStock.addEventListener('click', () => {
-      qrPrintItems.forEach((item) => { item.copies = Number(item.product.cantidad_disponible) || 1; });
+      qrPrintItems.forEach((item) => {
+        const disp = Number(item.product.cantidad_disponible) || 0;
+        item.copies = disp > 0 ? disp : 1;
+      });
       renderQrPrintCounts();
       renderQrPrintPreview();
     });
