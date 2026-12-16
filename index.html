@@ -2538,6 +2538,38 @@
         }
       }
 
+      const filterDate = el.historyDateFilter.value;
+      const hasOpeningOrWithdrawalToday = movs.some((m) => m.tipo === 'apertura' || m.tipo === 'retiro_jefe');
+      let isInheritedBase = false;
+
+      if (filterDate && !hasOpeningOrWithdrawalToday) {
+        const prevSales = state.salesHistory.filter((v) => v.created_at && getLocalDateStr(v.created_at) < filterDate);
+        const prevMovs = state.cashMovements.filter((m) => m.created_at && getLocalDateStr(m.created_at) < filterDate);
+
+        const prevRetirosConSaldo = prevMovs
+          .filter((m) => m.tipo === 'retiro_jefe' && m.saldo_dejado !== null && m.saldo_dejado !== undefined)
+          .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+        if (prevRetirosConSaldo.length > 0) {
+          const ultimoPrev = prevRetirosConSaldo[0];
+          const retiroTime = new Date(ultimoPrev.created_at).getTime();
+          const ventasPost = prevSales
+            .filter((v) => (v.metodo_pago || 'Efectivo') !== 'QR' && v.created_at && new Date(v.created_at).getTime() > retiroTime)
+            .reduce((acc, v) => acc + (Number(v.total) || 0), 0);
+          const gastosPost = prevMovs
+            .filter((m) => m.tipo === 'gasto' && (m.metodo || 'Efectivo') !== 'QR' && m.created_at && new Date(m.created_at).getTime() > retiroTime)
+            .reduce((acc, m) => acc + (Number(m.monto) || 0), 0);
+          base = Number(ultimoPrev.saldo_dejado) + ventasPost - gastosPost;
+        } else {
+          const prevApertura = prevMovs.filter((m) => m.tipo === 'apertura').reduce((acc, m) => acc + (Number(m.monto) || 0), 0);
+          const prevVentasEfec = prevSales.filter((v) => (v.metodo_pago || 'Efectivo') !== 'QR').reduce((acc, v) => acc + (Number(v.total) || 0), 0);
+          const prevGastosEfec = prevMovs.filter((m) => m.tipo === 'gasto' && (m.metodo || 'Efectivo') !== 'QR').reduce((acc, m) => acc + (Number(m.monto) || 0), 0);
+          const prevRetiros = prevMovs.filter((m) => m.tipo === 'retiro_jefe').reduce((acc, m) => acc + (Number(m.monto) || 0), 0);
+          base = prevApertura + prevVentasEfec - prevGastosEfec - prevRetiros;
+        }
+        isInheritedBase = true;
+      }
+
       const retirosConSaldo = movs
         .filter((m) => m.tipo === 'retiro_jefe' && m.saldo_dejado !== null && m.saldo_dejado !== undefined)
         .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
@@ -2557,13 +2589,14 @@
         efectivoFisico = base + ventasEfectivo - gastosEfectivo - retirosJefe;
       }
       const qrNeto = ventasQr - gastosQr;
-      return { base, ventasEfectivo, gastosEfectivo, retirosJefe, efectivoFisico, ventasQr, gastosQr, qrNeto };
+      return { base, isInheritedBase, ventasEfectivo, gastosEfectivo, retirosJefe, efectivoFisico, ventasQr, gastosQr, qrNeto };
     }
 
     function renderCashBreakdownAndMovements() {
       const b = computeCashBreakdown();
+      const baseLabel = b.isInheritedBase ? 'Base heredada' : 'Base';
       el.cashBreakdownSummary.innerHTML = `
-        <span class="font-medium text-slate-600">Base: <strong class="text-slate-900">${formatCurrency(b.base)}</strong></span>
+        <span class="font-medium text-slate-600">${baseLabel}: <strong class="text-slate-900">${formatCurrency(b.base)}</strong></span>
         <span class="text-emerald-700 font-medium">+ Ventas Efec.: <strong>${formatCurrency(b.ventasEfectivo)}</strong></span>
         <span class="text-red-600 font-medium">- Gastos Efec.: <strong>${formatCurrency(b.gastosEfectivo)}</strong></span>
         <span class="text-amber-700 font-medium">- Retiros Jefe: <strong>${formatCurrency(b.retirosJefe)}</strong></span>
