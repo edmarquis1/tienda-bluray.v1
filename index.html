@@ -1948,7 +1948,7 @@
           fecha_limite: fechaLimite,
           monto_pagado: montoPagado,
           saldo_pendiente: saldoPendiente,
-          metodo_pago: nivel === 1 ? null : (el.reservePaymentMethod.value || 'Efectivo'),
+          metodo_pago: nivel === 1 ? 'Efectivo' : (el.reservePaymentMethod.value || 'Efectivo'),
           estado: 'activa',
           vendedor: getCurrentSellerName(),
         }])
