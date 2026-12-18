@@ -826,6 +826,19 @@
         <button type="button" id="btn-close-reserve" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
       </div>
       <form id="reserve-form" class="space-y-3">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+          <label for="reserve-product-search" class="block text-xs font-semibold text-slate-600 uppercase">Productos a reservar *</label>
+          <div class="flex gap-2">
+            <input id="reserve-product-search" list="reserve-products-datalist" type="text" placeholder="Buscar por código o nombre..."
+              class="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            <datalist id="reserve-products-datalist"></datalist>
+            <button id="btn-reserve-add-product" type="button"
+              class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold shrink-0 transition">
+              Agregar
+            </button>
+          </div>
+          <div id="reserve-cart-list" class="space-y-1 max-h-32 overflow-y-auto"></div>
+        </div>
         <div>
           <label for="reserve-client" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nombre del cliente *</label>
           <input id="reserve-client" type="text" required placeholder="Ej. Juan Pérez"
@@ -898,9 +911,15 @@
   <div id="reserves-history-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-5xl w-full max-h-[90vh] flex flex-col overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
-        <div>
-          <h2 class="text-lg font-bold text-slate-900">Historial de Reservas</h2>
-          <p id="reserves-history-summary" class="text-xs text-slate-500">Cargando reservas...</p>
+        <div class="flex items-center gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Historial de Reservas</h2>
+            <p id="reserves-history-summary" class="text-xs text-slate-500">Cargando reservas...</p>
+          </div>
+          <button id="btn-open-new-reserve" type="button"
+            class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold shadow-sm transition">
+            + Nueva Reserva
+          </button>
         </div>
         <button id="btn-close-reserves-history" type="button" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center text-xl leading-none">&times;</button>
       </div>
@@ -981,6 +1000,7 @@
       authMode: 'login', // 'login' | 'register'
       products: [],
       reserves: [],
+      reserveCart: [],
       salesHistory: [],
       cashMovements: [],
       search: '',
@@ -1117,6 +1137,11 @@
       detailReservesList: document.getElementById('detail-reserves-list'),
       reserveModal: document.getElementById('reserve-modal'),
       reserveForm: document.getElementById('reserve-form'),
+      reserveProductSearch: document.getElementById('reserve-product-search'),
+      reserveProductsDatalist: document.getElementById('reserve-products-datalist'),
+      btnReserveAddProduct: document.getElementById('btn-reserve-add-product'),
+      reserveCartList: document.getElementById('reserve-cart-list'),
+      btnOpenNewReserve: document.getElementById('btn-open-new-reserve'),
       reserveClient: document.getElementById('reserve-client'),
       reservePhone: document.getElementById('reserve-phone'),
       reserveDate: document.getElementById('reserve-date'),
@@ -1853,9 +1878,69 @@
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
 
+    function populateReserveDatalist() {
+      const available = state.products.filter((p) => (Number(p.cantidad_disponible) || 0) > 0);
+      el.reserveProductsDatalist.innerHTML = available
+        .map((p) => `<option value="${escapeHtml(p.codigo)} — ${escapeHtml(p.nombre)}"></option>`)
+        .join('');
+    }
+
+    function getReserveCartTotal() {
+      return state.reserveCart.reduce((acc, p) => acc + (Number(p.precio_venta) || 0), 0);
+    }
+
+    function renderReserveCart() {
+      if (state.reserveCart.length === 0) {
+        el.reserveCartList.innerHTML = '<p class="text-[11px] text-slate-400 text-center py-1.5">Agrega uno o más Blu-rays para reservar</p>';
+        return;
+      }
+      el.reserveCartList.innerHTML = state.reserveCart
+        .map((p, idx) => `
+          <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs">
+            <div class="min-w-0 flex-1">
+              <span class="font-mono font-bold text-indigo-600">${escapeHtml(p.codigo)}</span>
+              <span class="text-slate-800 font-medium truncate"> · ${escapeHtml(p.nombre)}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="font-semibold text-emerald-700">${formatCurrency(p.precio_venta)}</span>
+              <button type="button" data-remove-reserve-idx="${idx}" class="text-red-500 hover:text-red-700 font-bold text-sm leading-none px-1">&times;</button>
+            </div>
+          </div>
+        `)
+        .join('');
+    }
+
+    function addProductToReserveCart() {
+      const query = el.reserveProductSearch.value.trim();
+      if (!query) return;
+      const codePart = query.split('—')[0].trim().toLowerCase();
+      const qLower = query.toLowerCase();
+
+      const product = state.products.find(
+        (p) => (p.codigo || '').toLowerCase() === codePart || (p.nombre || '').toLowerCase() === qLower
+      ) || state.products.find(
+        (p) => (p.codigo || '').toLowerCase().includes(qLower) || (p.nombre || '').toLowerCase().includes(qLower)
+      );
+
+      if (!product) {
+        showToast('Producto no encontrado', 'error');
+        return;
+      }
+      const disp = Number(product.cantidad_disponible) || 0;
+      const alreadyInCart = state.reserveCart.filter((item) => item.id === product.id).length;
+      if (disp - alreadyInCart <= 0) {
+        showToast('No hay más stock disponible de este producto', 'error');
+        return;
+      }
+
+      state.reserveCart.push(product);
+      el.reserveProductSearch.value = '';
+      renderReserveCart();
+      updateReserveFormFields();
+    }
+
     function updateReserveBalanceInfo() {
-      const product = state.products.find((p) => p.id === state.selectedProductId);
-      const precio = Number(product?.precio_venta) || 0;
+      const precio = getReserveCartTotal();
       const nivel = Number(el.reserveLevel.value) || 1;
       const pagado = nivel === 1 ? 0 : Math.max(0, Number(el.reservePaid.value) || 0);
       const saldo = Math.max(0, precio - pagado);
@@ -1863,8 +1948,7 @@
     }
 
     function updateReserveFormFields() {
-      const product = state.products.find((p) => p.id === state.selectedProductId);
-      const precio = Number(product?.precio_venta) || 0;
+      const precio = getReserveCartTotal();
       const nivel = Number(el.reserveLevel.value) || 1;
 
       if (nivel === 1) {
@@ -1889,22 +1973,35 @@
       updateReserveBalanceInfo();
     }
 
-    function openReserveModal() {
-      const product = state.products.find((p) => p.id === state.selectedProductId);
-      if (!product) return;
-      const disp = Number(product.cantidad_disponible) || 0;
-      if (disp <= 0) {
-        showToast('No hay stock disponible para reservar', 'error');
-        return;
-      }
+    function openReserveModal(productId = state.selectedProductId) {
       el.reserveForm.reset();
+      state.reserveCart = [];
+
+      if (productId !== null && productId !== undefined) {
+        const product = state.products.find((p) => p.id === productId);
+        if (product) {
+          const disp = Number(product.cantidad_disponible) || 0;
+          if (disp <= 0) {
+            showToast('No hay stock disponible para reservar', 'error');
+            return;
+          }
+          state.reserveCart.push(product);
+        }
+      }
+
+      populateReserveDatalist();
+      renderReserveCart();
       const tomorrow = new Date(Date.now() + 86400000);
       const tStr = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`;
       el.reserveDate.value = tStr;
       el.reserveLevel.value = '1';
       updateReserveFormFields();
       el.reserveModal.classList.remove('hidden');
-      el.reserveClient.focus();
+      if (state.reserveCart.length > 0) {
+        el.reserveClient.focus();
+      } else {
+        el.reserveProductSearch.focus();
+      }
     }
 
     function closeReserveModal() {
@@ -1913,13 +2010,9 @@
 
     async function handleReserveSubmit(e) {
       e.preventDefault();
-      const product = state.products.find((p) => p.id === state.selectedProductId);
-      if (!product || !supabaseClient) return;
-      const disp = Number(product.cantidad_disponible) || 0;
-      const res = Number(product.cantidad_reservada) || 0;
-      if (disp <= 0) {
-        showToast('No hay stock disponible para reservar', 'error');
-        closeReserveModal();
+      if (!supabaseClient) return;
+      if (state.reserveCart.length === 0) {
+        showToast('Agrega al menos un producto para reservar', 'error');
         return;
       }
 
@@ -1927,58 +2020,92 @@
       const telefono = el.reservePhone.value.trim() || null;
       const fecha = el.reserveDate.value;
       const nivel = Number(el.reserveLevel.value) || 1;
-      const precio = Number(product.precio_venta) || 0;
-      const montoPagado = nivel === 1 ? 0 : (nivel === 3 ? precio : Math.max(0, Number(el.reservePaid.value) || 0));
-      const saldoPendiente = Math.max(0, precio - montoPagado);
+      const totalPrecio = getReserveCartTotal();
+      const totalPagado = nivel === 1 ? 0 : (nivel === 3 ? totalPrecio : Math.max(0, Number(el.reservePaid.value) || 0));
       const fechaLimite = nivel === 1 ? fecha : (el.reserveLimitDate.value || fecha);
+      const metodoPago = nivel === 1 ? 'Efectivo' : (el.reservePaymentMethod.value || 'Efectivo');
 
       if (!cliente || !fecha) return;
 
       el.btnSubmitReserve.disabled = true;
-      const { data: resRow, error: resErr } = await supabaseClient
-        .from('reservas')
-        .insert([{
-          producto_id: product.id,
-          codigo: product.codigo,
-          nombre_producto: product.nombre,
-          cliente_nombre: cliente,
-          telefono,
-          nivel,
-          fecha_recojo: fecha,
-          fecha_limite: fechaLimite,
-          monto_pagado: montoPagado,
-          saldo_pendiente: saldoPendiente,
-          metodo_pago: nivel === 1 ? 'Efectivo' : (el.reservePaymentMethod.value || 'Efectivo'),
-          estado: 'activa',
-          vendedor: getCurrentSellerName(),
-        }])
-        .select()
-        .single();
 
-      if (resErr) {
-        showToast('Error al guardar reserva: ' + resErr.message, 'error');
-        el.btnSubmitReserve.disabled = false;
-        return;
+      let accumulatedPaid = 0;
+      const itemsToProcess = state.reserveCart.map((prod, idx) => {
+        const itemPrice = Number(prod.precio_venta) || 0;
+        let itemPaid = 0;
+        if (nivel === 3) {
+          itemPaid = itemPrice;
+        } else if (nivel === 2) {
+          if (idx === state.reserveCart.length - 1) {
+            itemPaid = Math.max(0, Number((totalPagado - accumulatedPaid).toFixed(2)));
+          } else {
+            itemPaid = totalPrecio > 0 ? Number(((itemPrice / totalPrecio) * totalPagado).toFixed(2)) : 0;
+            accumulatedPaid += itemPaid;
+          }
+        }
+        return {
+          product: prod,
+          montoPagado: itemPaid,
+          saldoPendiente: Math.max(0, Number((itemPrice - itemPaid).toFixed(2))),
+        };
+      });
+
+      const seller = getCurrentSellerName();
+      for (const item of itemsToProcess) {
+        const currentProd = state.products.find((p) => p.id === item.product.id) || item.product;
+        const disp = Number(currentProd.cantidad_disponible) || 0;
+        const res = Number(currentProd.cantidad_reservada) || 0;
+        if (disp <= 0) {
+          showToast(`Sin stock disponible para ${currentProd.codigo}`, 'error');
+          continue;
+        }
+
+        const { data: resRow, error: resErr } = await supabaseClient
+          .from('reservas')
+          .insert([{
+            producto_id: currentProd.id,
+            codigo: currentProd.codigo,
+            nombre_producto: currentProd.nombre,
+            cliente_nombre: cliente,
+            telefono,
+            nivel,
+            fecha_recojo: fecha,
+            fecha_limite: fechaLimite,
+            monto_pagado: item.montoPagado,
+            saldo_pendiente: item.saldoPendiente,
+            metodo_pago: metodoPago,
+            estado: 'activa',
+            vendedor: seller,
+          }])
+          .select()
+          .single();
+
+        if (resErr) {
+          showToast('Error al guardar reserva: ' + resErr.message, 'error');
+          el.btnSubmitReserve.disabled = false;
+          return;
+        }
+
+        if (resRow) state.reserves.push(resRow);
+        if ((nivel === 2 || nivel === 3) && item.montoPagado > 0) {
+          await recordSalesInSupabase([{
+            product: currentProd,
+            qty: 1,
+            origen: nivel === 3 ? 'reserva_pagada' : 'reserva_adelanto',
+            customPrice: item.montoPagado,
+            metodo_pago: metodoPago,
+          }]);
+        }
+        await updateProductInSupabase(
+          currentProd.id,
+          {
+            cantidad_disponible: disp - 1,
+            cantidad_reservada: res + 1,
+          }
+        );
       }
 
-      if (resRow) state.reserves.push(resRow);
-      if ((nivel === 2 || nivel === 3) && montoPagado > 0) {
-        await recordSalesInSupabase([{
-          product,
-          qty: 1,
-          origen: nivel === 3 ? 'reserva_pagada' : 'reserva_adelanto',
-          customPrice: montoPagado,
-          metodo_pago: el.reservePaymentMethod.value || 'Efectivo',
-        }]);
-      }
-      await updateProductInSupabase(
-        product.id,
-        {
-          cantidad_disponible: disp - 1,
-          cantidad_reservada: res + 1,
-        },
-        `Reservado para ${cliente} (Nivel ${nivel}, límite ${fechaLimite})`
-      );
+      showToast(`Reserva guardada para ${cliente} (${itemsToProcess.length} producto(s))`);
       el.btnSubmitReserve.disabled = false;
       closeReserveModal();
     }
@@ -3138,7 +3265,22 @@
 
     el.btnSaveQty.addEventListener('click', handleSaveManualQty);
     el.editProductForm.addEventListener('submit', handleEditProductSubmit);
-    el.btnActionReserve.addEventListener('click', openReserveModal);
+    el.btnActionReserve.addEventListener('click', () => openReserveModal(state.selectedProductId));
+    el.btnOpenNewReserve.addEventListener('click', () => openReserveModal(null));
+    el.btnReserveAddProduct.addEventListener('click', addProductToReserveCart);
+    el.reserveProductSearch.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addProductToReserveCart();
+      }
+    });
+    el.reserveCartList.addEventListener('click', (e) => {
+      const remBtn = e.target.closest('[data-remove-reserve-idx]');
+      if (!remBtn) return;
+      state.reserveCart.splice(Number(remBtn.dataset.removeReserveIdx), 1);
+      renderReserveCart();
+      updateReserveFormFields();
+    });
     el.btnCloseReserve.addEventListener('click', closeReserveModal);
     el.btnCancelReserve.addEventListener('click', closeReserveModal);
     el.reserveModal.addEventListener('click', (e) => {
