@@ -2051,60 +2051,35 @@
       });
 
       const seller = getCurrentSellerName();
-      for (const item of itemsToProcess) {
-        const currentProd = state.products.find((p) => p.id === item.product.id) || item.product;
-        const disp = Number(currentProd.cantidad_disponible) || 0;
-        const res = Number(currentProd.cantidad_reservada) || 0;
-        if (disp <= 0) {
-          showToast(`Sin stock disponible para ${currentProd.codigo}`, 'error');
-          continue;
-        }
+      const itemsPayload = itemsToProcess.map((item) => ({
+        producto_id: item.product.id,
+        monto_pagado: item.montoPagado,
+        saldo_pendiente: item.saldoPendiente,
+      }));
 
-        const { data: resRow, error: resErr } = await supabaseClient
-          .from('reservas')
-          .insert([{
-            producto_id: currentProd.id,
-            codigo: currentProd.codigo,
-            nombre_producto: currentProd.nombre,
-            cliente_nombre: cliente,
-            telefono,
-            nivel,
-            fecha_recojo: fecha,
-            fecha_limite: fechaLimite,
-            monto_pagado: item.montoPagado,
-            saldo_pendiente: item.saldoPendiente,
-            metodo_pago: metodoPago,
-            estado: 'activa',
-            vendedor: seller,
-          }])
-          .select()
-          .single();
+      const { data, error } = await supabaseClient.rpc('crear_reserva_multiple', {
+        p_cliente_nombre: cliente,
+        p_telefono: telefono || '',
+        p_nivel: nivel,
+        p_fecha_recojo: fecha,
+        p_fecha_limite: fechaLimite,
+        p_metodo_pago: metodoPago,
+        p_vendedor: seller,
+        p_items: itemsPayload,
+      });
 
-        if (resErr) {
-          showToast('Error al guardar reserva: ' + resErr.message, 'error');
-          el.btnSubmitReserve.disabled = false;
-          return;
-        }
-
-        if (resRow) state.reserves.push(resRow);
-        if ((nivel === 2 || nivel === 3) && item.montoPagado > 0) {
-          await recordSalesInSupabase([{
-            product: currentProd,
-            qty: 1,
-            origen: nivel === 3 ? 'reserva_pagada' : 'reserva_adelanto',
-            customPrice: item.montoPagado,
-            metodo_pago: metodoPago,
-          }]);
-        }
-        await updateProductInSupabase(
-          currentProd.id,
-          {
-            cantidad_disponible: disp - 1,
-            cantidad_reservada: res + 1,
-          }
-        );
+      if (error) {
+        showToast('Error al guardar reserva: ' + error.message, 'error');
+        el.btnSubmitReserve.disabled = false;
+        return;
       }
 
+      if (Array.isArray(data)) {
+        state.reserves.push(...data);
+      } else if (data) {
+        state.reserves.push(data);
+      }
+      await loadProducts();
       showToast(`Reserva guardada para ${cliente} (${itemsToProcess.length} producto(s))`);
       el.btnSubmitReserve.disabled = false;
       closeReserveModal();
