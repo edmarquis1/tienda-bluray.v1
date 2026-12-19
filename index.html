@@ -213,13 +213,18 @@
             </button>
             <button type="button" data-view-tab="bajo_pedido"
               class="view-tab-btn px-4 py-2 rounded-md text-sm font-semibold text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-2">
-              <span>Reservas Bajo Pedido</span>
+              <span>Reservas sin stock</span>
               <span id="under-order-tab-count" class="px-1.5 py-0.5 text-xs rounded-full bg-indigo-100 text-indigo-800 font-bold">0</span>
             </button>
             <button type="button" data-view-tab="envios"
               class="view-tab-btn px-4 py-2 rounded-md text-sm font-semibold text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-2">
               <span>En Envío</span>
               <span id="shipping-tab-count" class="px-1.5 py-0.5 text-xs rounded-full bg-sky-100 text-sky-800 font-bold">0</span>
+            </button>
+            <button type="button" data-view-tab="envios_sin_stock"
+              class="view-tab-btn px-4 py-2 rounded-md text-sm font-semibold text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-2">
+              <span>Envíos sin stock</span>
+              <span id="shipping-no-stock-tab-count" class="px-1.5 py-0.5 text-xs rounded-full bg-cyan-100 text-cyan-800 font-bold">0</span>
             </button>
           </div>
 
@@ -1226,6 +1231,7 @@
       authMode: 'login', // 'login' | 'register'
       products: [],
       reserves: [],
+      pendingShipments: [],
       reserveCart: [],
       salesHistory: [],
       cashMovements: [],
@@ -1344,6 +1350,7 @@
       reservedTabCount: document.getElementById('reserved-tab-count'),
       underOrderTabCount: document.getElementById('under-order-tab-count'),
       shippingTabCount: document.getElementById('shipping-tab-count'),
+      shippingNoStockTabCount: document.getElementById('shipping-no-stock-tab-count'),
       resultsSummary: document.getElementById('results-summary'),
       loadingState: document.getElementById('loading-state'),
       emptyState: document.getElementById('empty-state'),
@@ -1603,7 +1610,17 @@
 
       state.products = data || [];
       await loadReservesAndExpire();
+      await loadPendingShipments();
       renderAll();
+    }
+
+    async function loadPendingShipments() {
+      if (!supabaseClient || !state.session) return;
+      const { data, error } = await supabaseClient
+        .from('envios')
+        .select('*')
+        .eq('estado', 'pendiente');
+      state.pendingShipments = error ? [] : (data || []);
     }
 
     async function loadReservesAndExpire() {
@@ -1701,6 +1718,7 @@
         if (state.viewTab === 'reservas' && (Number(p.cantidad_reservada) || 0) <= 0) return false;
         if (state.viewTab === 'bajo_pedido' && !state.reserves.some((r) => r.producto_id === p.id && r.stock_descontado === false)) return false;
         if (state.viewTab === 'envios' && (Number(p.cantidad_envio) || 0) <= 0) return false;
+        if (state.viewTab === 'envios_sin_stock' && !state.pendingShipments.some((s) => Array.isArray(s.items) && s.items.some((it) => it.producto_id === p.id && it.stock_reservado === false))) return false;
         if (state.onlyOutOfStock && (Number(p.cantidad_disponible) || 0) > 0) return false;
         if (state.category !== 'Todos' && p.categoria !== state.category) return false;
         if (q) {
@@ -1759,6 +1777,13 @@
       const underOrderTitles = new Set(
         state.reserves.filter((r) => r.stock_descontado === false).map((r) => r.producto_id)
       ).size;
+      const shippingNoStockTitles = new Set(
+        state.pendingShipments.flatMap((s) =>
+          (Array.isArray(s.items) ? s.items : [])
+            .filter((it) => it.producto_id && it.stock_reservado === false)
+            .map((it) => it.producto_id)
+        )
+      ).size;
       el.statTotalTitles.textContent = state.products.length;
       el.statTotalAvailable.textContent = avail;
       el.statTotalReserved.textContent = res;
@@ -1766,6 +1791,7 @@
       el.reservedTabCount.textContent = resTitles;
       el.underOrderTabCount.textContent = underOrderTitles;
       el.shippingTabCount.textContent = shipTitles;
+      el.shippingNoStockTabCount.textContent = shippingNoStockTitles;
     }
 
     function getSortedProducts(list) {
@@ -1808,6 +1834,10 @@
             const disp = Number(p.cantidad_disponible) || 0;
             const res = Number(p.cantidad_reservada) || 0;
             const underOrderCount = state.reserves.filter((r) => r.producto_id === p.id && r.stock_descontado === false).length;
+            const shipNoStockCount = state.pendingShipments.reduce((acc, s) => {
+              const items = Array.isArray(s.items) ? s.items : [];
+              return acc + items.filter((it) => it.producto_id === p.id && it.stock_reservado === false).length;
+            }, 0);
             const badge = getStockBadge(disp);
             return `
               <tr class="hover:bg-slate-50/80 transition">
@@ -1815,8 +1845,9 @@
                 <td class="py-2.5 px-3 font-semibold text-slate-900">
                   <div>${escapeHtml(p.nombre)}</div>
                   ${res > 0 ? `<span class="inline-block mt-0.5 text-[11px] font-bold text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded">Reservados: ${res}</span>` : ''}
-                  ${underOrderCount > 0 ? `<span class="inline-block mt-0.5 text-[11px] font-bold text-indigo-700 bg-indigo-100 px-1.5 py-0.5 rounded">Bajo pedido: ${underOrderCount}</span>` : ''}
+                  ${underOrderCount > 0 ? `<span class="inline-block mt-0.5 text-[11px] font-bold text-indigo-700 bg-indigo-100 px-1.5 py-0.5 rounded">Reserva sin stock: ${underOrderCount}</span>` : ''}
                   ${(Number(p.cantidad_envio) || 0) > 0 ? `<span class="inline-block mt-0.5 text-[11px] font-bold text-sky-700 bg-sky-100 px-1.5 py-0.5 rounded">En envío: ${Number(p.cantidad_envio)}</span>` : ''}
+                  ${shipNoStockCount > 0 ? `<span class="inline-block mt-0.5 text-[11px] font-bold text-cyan-700 bg-cyan-100 px-1.5 py-0.5 rounded">Envío sin stock: ${shipNoStockCount}</span>` : ''}
                 </td>
                 <td class="py-2.5 px-3 text-xs text-slate-600 whitespace-nowrap">${escapeHtml(p.categoria)}</td>
                 <td class="py-2.5 px-3 text-xs text-slate-500">
@@ -1853,6 +1884,10 @@
           const badge = getStockBadge(p.cantidad_disponible);
           const reserved = Number(p.cantidad_reservada) || 0;
           const underOrderCount = state.reserves.filter((r) => r.producto_id === p.id && r.stock_descontado === false).length;
+          const shipNoStockCount = state.pendingShipments.reduce((acc, s) => {
+            const items = Array.isArray(s.items) ? s.items : [];
+            return acc + items.filter((it) => it.producto_id === p.id && it.stock_reservado === false).length;
+          }, 0);
           const imgUrl = safeImageUrl(p.imagen_url);
           return `
             <article class="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition overflow-hidden flex flex-col">
@@ -1876,7 +1911,14 @@
                 ${
                   underOrderCount > 0
                     ? `<span class="absolute top-10 left-2.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-600 text-white shadow-sm">
-                        Bajo pedido: ${underOrderCount}
+                        Reserva sin stock: ${underOrderCount}
+                      </span>`
+                    : ''
+                }
+                ${
+                  shipNoStockCount > 0
+                    ? `<span class="absolute top-10 right-2.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-cyan-600 text-white shadow-sm">
+                        Envío sin stock: ${shipNoStockCount}
                       </span>`
                     : ''
                 }
@@ -4078,8 +4120,13 @@
       el.shipmentsTableBody.innerHTML = filtered
         .map((s) => {
           const items = Array.isArray(s.items) ? s.items : [];
-          const itemsHtml = items.map((it) => `<div>• ${escapeHtml(it.nombre || it.codigo || '')}</div>`).join('');
           const isPending = s.estado === 'pendiente';
+          const itemsHtml = items.map((it) => {
+            const noStockTag = isPending && it.stock_reservado === false
+              ? ` <span class="px-1 py-0.5 rounded bg-cyan-100 text-cyan-800 text-[10px] font-semibold">(Sin stock)</span>`
+              : '';
+            return `<div>• ${escapeHtml(it.nombre || it.codigo || '')}${noStockTag}</div>`;
+          }).join('');
           const badgeCls = isPending
             ? 'bg-amber-100 text-amber-800 border-amber-200'
             : 'bg-emerald-100 text-emerald-800 border-emerald-200';
@@ -4169,11 +4216,15 @@
         return;
       }
 
-      if (data) shipmentsList.unshift(data);
+      if (data) {
+        shipmentsList.unshift(data);
+        state.pendingShipments.unshift(data);
+      }
       shipDraftItems = [];
       el.shipmentForm.reset();
       renderShipDraftItems();
       renderShipmentsTable();
+      renderAll();
       showToast('Envío registrado como pendiente');
     }
 
@@ -4200,7 +4251,9 @@
         return;
       }
       ship.estado = 'enviado';
+      state.pendingShipments = state.pendingShipments.filter((s) => s.id !== ship.id);
       renderShipmentsTable();
+      renderAll();
       showToast('Envío marcado como enviado');
     }
 
@@ -4232,7 +4285,9 @@
         return;
       }
       shipmentsList = shipmentsList.filter((s) => s.id !== ship.id);
+      state.pendingShipments = state.pendingShipments.filter((s) => s.id !== ship.id);
       renderShipmentsTable();
+      renderAll();
       showToast('Envío eliminado');
     }
 
