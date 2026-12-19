@@ -130,6 +130,16 @@
             <span>📅 Historial Reservas</span>
           </button>
 
+          <button id="btn-open-shipments" type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hover:bg-sky-50 text-sky-800 border border-sky-300 text-sm font-medium transition">
+            <span>🚚 Envíos</span>
+          </button>
+
+          <button id="btn-open-quote" type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hover:bg-violet-50 text-violet-800 border border-violet-300 text-sm font-medium transition">
+            <span>🧾 Cotizar</span>
+          </button>
+
           <button id="btn-open-create" type="button"
             class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
             <span>+ Nuevo Blu-ray</span>
@@ -167,7 +177,7 @@
     <!-- Contenido Principal -->
     <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1">
       <!-- Resumen rápido -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
         <div class="bg-white rounded-xl border border-slate-200 px-4 py-3 shadow-sm">
           <span class="block text-[11px] font-semibold text-slate-400 uppercase">Títulos</span>
           <span id="stat-total-titles" class="text-lg font-extrabold text-slate-900">0</span>
@@ -180,13 +190,17 @@
           <span class="block text-[11px] font-semibold text-slate-400 uppercase">En Reserva</span>
           <span id="stat-total-reserved" class="text-lg font-extrabold text-amber-600">0</span>
         </div>
+        <div class="bg-white rounded-xl border border-slate-200 px-4 py-3 shadow-sm">
+          <span class="block text-[11px] font-semibold text-slate-400 uppercase">Para Envío</span>
+          <span id="stat-total-shipping" class="text-lg font-extrabold text-sky-600">0</span>
+        </div>
       </div>
 
       <!-- Barra de Herramientas -->
       <div class="bg-white rounded-xl border border-slate-200 p-4 mb-6 shadow-sm space-y-4">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <!-- Pestañas Inventario General / Productos en Reserva -->
-          <div class="inline-flex rounded-lg bg-slate-100 p-1 self-start">
+          <!-- Pestañas Inventario General / Productos en Reserva / En Envío -->
+          <div class="inline-flex flex-wrap rounded-lg bg-slate-100 p-1 self-start">
             <button type="button" data-view-tab="general"
               class="view-tab-btn px-4 py-2 rounded-md text-sm font-semibold bg-white text-indigo-600 shadow-sm transition">
               Inventario General
@@ -195,6 +209,11 @@
               class="view-tab-btn px-4 py-2 rounded-md text-sm font-semibold text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-2">
               <span>Productos en Reserva</span>
               <span id="reserved-tab-count" class="px-1.5 py-0.5 text-xs rounded-full bg-amber-100 text-amber-800 font-bold">0</span>
+            </button>
+            <button type="button" data-view-tab="envios"
+              class="view-tab-btn px-4 py-2 rounded-md text-sm font-semibold text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-2">
+              <span>En Envío</span>
+              <span id="shipping-tab-count" class="px-1.5 py-0.5 text-xs rounded-full bg-sky-100 text-sky-800 font-bold">0</span>
             </button>
           </div>
 
@@ -818,6 +837,203 @@
     </div>
   </div>
 
+  <!-- MODAL ENVÍOS -->
+  <div id="shipments-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-6xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">🚚 Envíos</h2>
+          <p id="shipments-summary" class="text-xs text-slate-500">Cargando envíos...</p>
+        </div>
+        <button id="btn-close-shipments" type="button" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center text-xl leading-none">&times;</button>
+      </div>
+
+      <div class="flex-1 overflow-auto p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <form id="shipment-form" class="lg:col-span-5 bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3 h-fit">
+          <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wide">Registrar Nuevo Envío</h3>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="ship-dept" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Departamento *</label>
+              <select id="ship-dept" required class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs">
+                <option value="La Paz">La Paz</option>
+                <option value="Cochabamba">Cochabamba</option>
+                <option value="Santa Cruz">Santa Cruz</option>
+                <option value="Oruro">Oruro</option>
+                <option value="Potosí">Potosí</option>
+                <option value="Chuquisaca">Chuquisaca</option>
+                <option value="Tarija">Tarija</option>
+                <option value="Beni">Beni</option>
+                <option value="Pando">Pando</option>
+              </select>
+            </div>
+            <div>
+              <label for="ship-payment" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Modalidad pago *</label>
+              <select id="ship-payment" required class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs">
+                <option value="Por pagar">Por pagar</option>
+                <option value="Pagado">Pagado</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="ship-flota" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Flota / Empresa *</label>
+              <input id="ship-flota" type="text" required placeholder="Ej. Trans Copacabana"
+                class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+            </div>
+            <div>
+              <label for="ship-sucursal" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Sucursal / Terminal *</label>
+              <input id="ship-sucursal" type="text" required placeholder="Ej. Terminal Bimodal"
+                class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="ship-client" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Cliente *</label>
+              <input id="ship-client" type="text" required placeholder="Nombre completo"
+                class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+            </div>
+            <div>
+              <label for="ship-cel" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Celular *</label>
+              <input id="ship-cel" type="tel" required placeholder="Ej. 70012345"
+                class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="ship-ci" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">CI (opcional)</label>
+              <input id="ship-ci" type="text" placeholder="Ej. 1234567 LP"
+                class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+            </div>
+            <div>
+              <label for="ship-note" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Nota (opcional)</label>
+              <input id="ship-note" type="text" placeholder="Observación..."
+                class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+            </div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-lg p-2.5 space-y-2">
+            <label for="ship-item-search" class="block text-[11px] font-semibold text-slate-600 uppercase">Productos / Títulos *</label>
+            <div class="flex gap-1.5">
+              <input id="ship-item-search" list="ship-products-datalist" type="text" placeholder="Buscar o escribir título..."
+                class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs" />
+              <datalist id="ship-products-datalist"></datalist>
+              <button id="btn-ship-add-item" type="button"
+                class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold shrink-0">
+                Agregar
+              </button>
+            </div>
+            <div id="ship-items-list" class="space-y-1 max-h-28 overflow-y-auto"></div>
+          </div>
+
+          <button id="btn-ship-submit" type="submit"
+            class="w-full py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold shadow-sm transition">
+            Guardar Envío (Pendiente)
+          </button>
+        </form>
+
+        <div class="lg:col-span-7 flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <select id="ship-filter-state" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold">
+              <option value="all">Todos los estados</option>
+              <option value="pendiente">Pendiente</option>
+              <option value="enviado">Enviado</option>
+            </select>
+          </div>
+          <div class="flex-1 overflow-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
+                <tr>
+                  <th class="py-2 px-3">Destino / Flota</th>
+                  <th class="py-2 px-3">Cliente</th>
+                  <th class="py-2 px-3">Ítems</th>
+                  <th class="py-2 px-3">Estado</th>
+                  <th class="py-2 px-3 text-center">Acción</th>
+                </tr>
+              </thead>
+              <tbody id="shipments-table-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL COTIZAR -->
+  <div id="quote-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">🧾 Cotizar Pedido</h2>
+          <p class="text-xs text-slate-500">Arma una cotización rápida sin descontar stock</p>
+        </div>
+        <button id="btn-close-quote" type="button" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center text-xl leading-none">&times;</button>
+      </div>
+
+      <div class="flex-1 overflow-auto p-5 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="quote-client" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nombre del cliente</label>
+            <input id="quote-client" type="text" placeholder="Ej. María Gómez"
+              class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label for="quote-cel" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Celular WhatsApp (opcional)</label>
+            <input id="quote-cel" type="tel" placeholder="Ej. 70012345"
+              class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm" />
+          </div>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+          <label for="quote-product-search" class="block text-xs font-semibold text-slate-600 uppercase">Agregar producto</label>
+          <div class="flex gap-2">
+            <input id="quote-product-search" list="quote-products-datalist" type="text" placeholder="Buscar por código o nombre..."
+              class="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+            <datalist id="quote-products-datalist"></datalist>
+            <button id="btn-quote-add" type="button"
+              class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold shrink-0">
+              Agregar
+            </button>
+          </div>
+          <div id="quote-items-list" class="divide-y divide-slate-200 max-h-48 overflow-y-auto"></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="quote-discount" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Descuento (Bs)</label>
+            <input id="quote-discount" type="number" min="0" step="0.5" value="0"
+              class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm text-right font-semibold" />
+          </div>
+          <div>
+            <label for="quote-shipping" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Envío (Bs)</label>
+            <input id="quote-shipping" type="number" min="0" step="0.5" value="0"
+              class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm text-right font-semibold" />
+          </div>
+        </div>
+
+        <div id="quote-totals-box" class="bg-violet-50 border border-violet-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span>Subtotal: <strong id="quote-subtotal">Bs 0,00</strong></span>
+          <span>Descuento: <strong id="quote-discount-val">Bs 0,00</strong></span>
+          <span>Envío: <strong id="quote-shipping-val">Bs 0,00</strong></span>
+          <span class="text-sm font-bold text-violet-900">Total: <strong id="quote-total">Bs 0,00</strong></span>
+        </div>
+
+        <div class="flex flex-wrap justify-end gap-2">
+          <button id="btn-quote-copy" type="button"
+            class="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
+            📋 Copiar texto
+          </button>
+          <button id="btn-quote-whatsapp" type="button"
+            class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+            📲 Enviar por WhatsApp
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL NUEVA RESERVA -->
   <div id="reserve-modal" class="hidden fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 space-y-4 max-h-[92vh] overflow-y-auto">
@@ -1061,6 +1277,45 @@
       searchInput: document.getElementById('search-input'),
       sortSelect: document.getElementById('sort-select'),
       btnViewGrid: document.getElementById('btn-view-grid'),
+      btnOpenShipments: document.getElementById('btn-open-shipments'),
+      shipmentsModal: document.getElementById('shipments-modal'),
+      btnCloseShipments: document.getElementById('btn-close-shipments'),
+      shipmentsSummary: document.getElementById('shipments-summary'),
+      shipmentForm: document.getElementById('shipment-form'),
+      shipDept: document.getElementById('ship-dept'),
+      shipPayment: document.getElementById('ship-payment'),
+      shipFlota: document.getElementById('ship-flota'),
+      shipSucursal: document.getElementById('ship-sucursal'),
+      shipClient: document.getElementById('ship-client'),
+      shipCel: document.getElementById('ship-cel'),
+      shipCi: document.getElementById('ship-ci'),
+      shipNote: document.getElementById('ship-note'),
+      shipItemSearch: document.getElementById('ship-item-search'),
+      shipProductsDatalist: document.getElementById('ship-products-datalist'),
+      btnShipAddItem: document.getElementById('btn-ship-add-item'),
+      shipItemsList: document.getElementById('ship-items-list'),
+      btnShipSubmit: document.getElementById('btn-ship-submit'),
+      shipFilterState: document.getElementById('ship-filter-state'),
+      shipmentsTableBody: document.getElementById('shipments-table-body'),
+
+      btnOpenQuote: document.getElementById('btn-open-quote'),
+      quoteModal: document.getElementById('quote-modal'),
+      btnCloseQuote: document.getElementById('btn-close-quote'),
+      quoteClient: document.getElementById('quote-client'),
+      quoteCel: document.getElementById('quote-cel'),
+      quoteProductSearch: document.getElementById('quote-product-search'),
+      quoteProductsDatalist: document.getElementById('quote-products-datalist'),
+      btnQuoteAdd: document.getElementById('btn-quote-add'),
+      quoteItemsList: document.getElementById('quote-items-list'),
+      quoteDiscount: document.getElementById('quote-discount'),
+      quoteShipping: document.getElementById('quote-shipping'),
+      quoteSubtotal: document.getElementById('quote-subtotal'),
+      quoteDiscountVal: document.getElementById('quote-discount-val'),
+      quoteShippingVal: document.getElementById('quote-shipping-val'),
+      quoteTotal: document.getElementById('quote-total'),
+      btnQuoteCopy: document.getElementById('btn-quote-copy'),
+      btnQuoteWhatsapp: document.getElementById('btn-quote-whatsapp'),
+
       btnOpenQrPrint: document.getElementById('btn-open-qr-print'),
       qrPrintModal: document.getElementById('qr-print-modal'),
       qrPrintFilter: document.getElementById('qr-print-filter'),
@@ -1075,7 +1330,9 @@
       statTotalTitles: document.getElementById('stat-total-titles'),
       statTotalAvailable: document.getElementById('stat-total-available'),
       statTotalReserved: document.getElementById('stat-total-reserved'),
+      statTotalShipping: document.getElementById('stat-total-shipping'),
       reservedTabCount: document.getElementById('reserved-tab-count'),
+      shippingTabCount: document.getElementById('shipping-tab-count'),
       resultsSummary: document.getElementById('results-summary'),
       loadingState: document.getElementById('loading-state'),
       emptyState: document.getElementById('empty-state'),
@@ -1428,6 +1685,7 @@
       const q = state.search.trim().toLowerCase();
       return state.products.filter((p) => {
         if (state.viewTab === 'reservas' && (Number(p.cantidad_reservada) || 0) <= 0) return false;
+        if (state.viewTab === 'envios' && (Number(p.cantidad_envio) || 0) <= 0) return false;
         if (state.onlyOutOfStock && (Number(p.cantidad_disponible) || 0) > 0) return false;
         if (state.category !== 'Todos' && p.categoria !== state.category) return false;
         if (q) {
@@ -1470,13 +1728,25 @@
     function renderStats() {
       let avail = 0;
       let res = 0;
+      let ship = 0;
+      let resTitles = 0;
+      let shipTitles = 0;
       for (const p of state.products) {
-        avail += Number(p.cantidad_disponible) || 0;
-        res += Number(p.cantidad_reservada) || 0;
+        const d = Number(p.cantidad_disponible) || 0;
+        const r = Number(p.cantidad_reservada) || 0;
+        const s = Number(p.cantidad_envio) || 0;
+        avail += d;
+        res += r;
+        ship += s;
+        if (r > 0) resTitles += 1;
+        if (s > 0) shipTitles += 1;
       }
       el.statTotalTitles.textContent = state.products.length;
       el.statTotalAvailable.textContent = avail;
       el.statTotalReserved.textContent = res;
+      el.statTotalShipping.textContent = ship;
+      el.reservedTabCount.textContent = resTitles;
+      el.shippingTabCount.textContent = shipTitles;
     }
 
     function getSortedProducts(list) {
@@ -1525,6 +1795,7 @@
                 <td class="py-2.5 px-3 font-semibold text-slate-900">
                   <div>${escapeHtml(p.nombre)}</div>
                   ${res > 0 ? `<span class="inline-block mt-0.5 text-[11px] font-bold text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded">Reservados: ${res}</span>` : ''}
+                  ${(Number(p.cantidad_envio) || 0) > 0 ? `<span class="inline-block mt-0.5 text-[11px] font-bold text-sky-700 bg-sky-100 px-1.5 py-0.5 rounded">En envío: ${Number(p.cantidad_envio)}</span>` : ''}
                 </td>
                 <td class="py-2.5 px-3 text-xs text-slate-600 whitespace-nowrap">${escapeHtml(p.categoria)}</td>
                 <td class="py-2.5 px-3 text-xs text-slate-500">
@@ -1577,6 +1848,13 @@
                   reserved > 0
                     ? `<span class="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500 text-white shadow-sm">
                         Reservados: ${reserved}
+                      </span>`
+                    : ''
+                }
+                ${
+                  (Number(p.cantidad_envio) || 0) > 0
+                    ? `<span class="absolute bottom-2.5 right-2.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-600 text-white shadow-sm">
+                        En envío: ${Number(p.cantidad_envio)}
                       </span>`
                     : ''
                 }
@@ -3516,11 +3794,462 @@
         closeReservesHistoryModal();
       } else if (!el.qrPrintModal.classList.contains('hidden')) {
         closeQrPrintModal();
+      } else if (!el.shipmentsModal.classList.contains('hidden')) {
+        closeShipmentsModal();
+      } else if (!el.quoteModal.classList.contains('hidden')) {
+        closeQuoteModal();
       } else if (!el.detailModal.classList.contains('hidden')) {
         closeDetailModal();
       } else if (!el.createModal.classList.contains('hidden')) {
         closeCreateModal();
       }
+    });
+
+    // =========================================================================
+    // MÓDULO ENVÍOS (public.envios)
+    // =========================================================================
+    let shipmentsList = [];
+    let shipDraftItems = [];
+
+    function populateShipDatalist() {
+      el.shipProductsDatalist.innerHTML = state.products
+        .map((p) => {
+          const disp = Number(p.cantidad_disponible) || 0;
+          const suffix = disp <= 0 ? ' (Sin stock)' : '';
+          return `<option value="${escapeHtml(p.codigo)} — ${escapeHtml(p.nombre)}${suffix}"></option>`;
+        })
+        .join('');
+    }
+
+    function renderShipDraftItems() {
+      if (shipDraftItems.length === 0) {
+        el.shipItemsList.innerHTML = '<p class="text-[11px] text-slate-400 text-center py-1">Agrega al menos un título</p>';
+        return;
+      }
+      el.shipItemsList.innerHTML = shipDraftItems
+        .map((it, idx) => `
+          <div class="flex items-center justify-between gap-2 bg-slate-50 px-2 py-1 rounded border border-slate-200 text-xs">
+            <span class="truncate font-medium text-slate-800">${it.codigo ? `<strong class="font-mono text-indigo-600">${escapeHtml(it.codigo)}</strong> · ` : ''}${escapeHtml(it.nombre)}</span>
+            <button type="button" data-rem-ship-item="${idx}" class="text-red-500 hover:text-red-700 font-bold px-1">&times;</button>
+          </div>
+        `)
+        .join('');
+    }
+
+    function addShipDraftItem() {
+      const raw = el.shipItemSearch.value.trim();
+      if (!raw) return;
+      const clean = raw.replace(/\s*\(Sin stock\)\s*$/i, '').trim();
+      const codePart = clean.split('—')[0].trim().toLowerCase();
+      const qLower = clean.toLowerCase();
+
+      const product = state.products.find(
+        (p) => (p.codigo || '').toLowerCase() === codePart || (p.nombre || '').toLowerCase() === qLower
+      );
+
+      if (product) {
+        shipDraftItems.push({
+          producto_id: product.id,
+          codigo: product.codigo,
+          nombre: product.nombre,
+          stock_reservado: false,
+        });
+      } else {
+        shipDraftItems.push({
+          producto_id: null,
+          codigo: '',
+          nombre: clean,
+          stock_reservado: false,
+        });
+      }
+      el.shipItemSearch.value = '';
+      renderShipDraftItems();
+    }
+
+    async function openShipmentsModal() {
+      if (!supabaseClient || !state.session) return;
+      el.shipmentsModal.classList.remove('hidden');
+      populateShipDatalist();
+      renderShipDraftItems();
+      el.shipmentsSummary.textContent = 'Cargando envíos...';
+      el.shipmentsTableBody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-xs text-slate-400">Cargando...</td></tr>';
+
+      const { data, error } = await supabaseClient
+        .from('envios')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(200);
+
+      if (error) {
+        el.shipmentsSummary.textContent = 'Error al cargar envíos: ' + error.message;
+        el.shipmentsTableBody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-xs text-red-500">No se pudieron cargar los envíos</td></tr>';
+        return;
+      }
+
+      shipmentsList = data || [];
+      renderShipmentsTable();
+    }
+
+    function closeShipmentsModal() {
+      el.shipmentsModal.classList.add('hidden');
+    }
+
+    function renderShipmentsTable() {
+      const filter = el.shipFilterState.value;
+      const filtered = filter === 'all' ? shipmentsList : shipmentsList.filter((s) => s.estado === filter);
+      el.shipmentsSummary.textContent = `Mostrando ${filtered.length} de ${shipmentsList.length} envíos`;
+
+      if (filtered.length === 0) {
+        el.shipmentsTableBody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-xs text-slate-400">Sin envíos registrados</td></tr>';
+        return;
+      }
+
+      el.shipmentsTableBody.innerHTML = filtered
+        .map((s) => {
+          const items = Array.isArray(s.items) ? s.items : [];
+          const itemsHtml = items.map((it) => `<div>• ${escapeHtml(it.nombre || it.codigo || '')}</div>`).join('');
+          const isPending = s.estado === 'pendiente';
+          const badgeCls = isPending
+            ? 'bg-amber-100 text-amber-800 border-amber-200'
+            : 'bg-emerald-100 text-emerald-800 border-emerald-200';
+          return `
+            <tr class="hover:bg-slate-50 align-top">
+              <td class="py-2.5 px-3">
+                <div class="font-bold text-slate-800">${escapeHtml(s.departamento || '—')}</div>
+                <div class="text-[11px] text-slate-500">${escapeHtml(s.flota || '')} · ${escapeHtml(s.sucursal || '')}</div>
+                <div class="text-[11px] font-semibold text-sky-700">${escapeHtml(s.modalidad_pago || '')}</div>
+              </td>
+              <td class="py-2.5 px-3">
+                <div class="font-semibold text-slate-800">${escapeHtml(s.cliente_nombre || '—')}</div>
+                <div class="text-[11px] text-slate-500">${escapeHtml(s.cliente_cel || '')}${s.cliente_ci ? ` · CI: ${escapeHtml(s.cliente_ci)}` : ''}</div>
+                ${s.nota ? `<div class="text-[11px] italic text-slate-400">${escapeHtml(s.nota)}</div>` : ''}
+              </td>
+              <td class="py-2.5 px-3 text-[11px] text-slate-700">${itemsHtml || '—'}</td>
+              <td class="py-2.5 px-3">
+                <span class="inline-flex px-2 py-0.5 rounded-full border text-[11px] font-semibold capitalize ${badgeCls}">
+                  ${escapeHtml(s.estado || 'pendiente')}
+                </span>
+              </td>
+              <td class="py-2.5 px-3 text-center whitespace-nowrap space-x-1">
+                ${isPending ? `<button type="button" data-mark-sent="${s.id}" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold">Enviado</button>` : ''}
+                <button type="button" data-delete-ship="${s.id}" class="px-2 py-1 rounded bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[11px] font-semibold">Eliminar</button>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+    }
+
+    async function handleShipmentSubmit(e) {
+      e.preventDefault();
+      if (!supabaseClient || !state.session) return;
+      if (shipDraftItems.length === 0) {
+        showToast('Agrega al menos un producto o título al envío', 'error');
+        return;
+      }
+
+      el.btnShipSubmit.disabled = true;
+      const itemsToSave = [];
+      for (const it of shipDraftItems) {
+        if (it.producto_id) {
+          const prod = state.products.find((p) => p.id === it.producto_id);
+          const disp = Number(prod?.cantidad_disponible) || 0;
+          const shipQty = Number(prod?.cantidad_envio) || 0;
+          if (prod && disp > 0) {
+            await updateProductInSupabase(prod.id, {
+              cantidad_disponible: disp - 1,
+              cantidad_envio: shipQty + 1,
+            });
+            itemsToSave.push({ ...it, stock_reservado: true });
+          } else {
+            itemsToSave.push({ ...it, stock_reservado: false });
+          }
+        } else {
+          itemsToSave.push({ ...it, stock_reservado: false });
+        }
+      }
+
+      const { data, error } = await supabaseClient
+        .from('envios')
+        .insert([{
+          departamento: el.shipDept.value,
+          modalidad_pago: el.shipPayment.value,
+          flota: el.shipFlota.value.trim(),
+          sucursal: el.shipSucursal.value.trim(),
+          cliente_nombre: el.shipClient.value.trim(),
+          cliente_cel: el.shipCel.value.trim(),
+          cliente_ci: el.shipCi.value.trim() || null,
+          nota: el.shipNote.value.trim() || null,
+          items: itemsToSave,
+          estado: 'pendiente',
+          vendedor: getCurrentSellerName(),
+        }])
+        .select()
+        .single();
+
+      el.btnShipSubmit.disabled = false;
+      if (error) {
+        showToast('Error al guardar envío: ' + error.message, 'error');
+        return;
+      }
+
+      if (data) shipmentsList.unshift(data);
+      shipDraftItems = [];
+      el.shipmentForm.reset();
+      renderShipDraftItems();
+      renderShipmentsTable();
+      showToast('Envío registrado como pendiente');
+    }
+
+    async function markShipmentSent(shipId) {
+      const ship = shipmentsList.find((s) => String(s.id) === String(shipId));
+      if (!ship || !supabaseClient || ship.estado !== 'pendiente') return;
+
+      const items = Array.isArray(ship.items) ? ship.items : [];
+      for (const it of items) {
+        if (it.producto_id && it.stock_reservado) {
+          const prod = state.products.find((p) => p.id === it.producto_id);
+          if (prod) {
+            const shipQty = Number(prod.cantidad_envio) || 0;
+            await updateProductInSupabase(prod.id, {
+              cantidad_envio: Math.max(0, shipQty - 1),
+            });
+          }
+        }
+      }
+
+      const { error } = await supabaseClient.from('envios').update({ estado: 'enviado' }).eq('id', ship.id);
+      if (error) {
+        showToast('Error al actualizar envío: ' + error.message, 'error');
+        return;
+      }
+      ship.estado = 'enviado';
+      renderShipmentsTable();
+      showToast('Envío marcado como enviado');
+    }
+
+    async function deleteShipment(shipId) {
+      const ship = shipmentsList.find((s) => String(s.id) === String(shipId));
+      if (!ship || !supabaseClient) return;
+      if (!window.confirm(`¿Eliminar el envío de ${ship.cliente_nombre}?`)) return;
+
+      if (ship.estado === 'pendiente') {
+        const items = Array.isArray(ship.items) ? ship.items : [];
+        for (const it of items) {
+          if (it.producto_id && it.stock_reservado) {
+            const prod = state.products.find((p) => p.id === it.producto_id);
+            if (prod) {
+              const disp = Number(prod.cantidad_disponible) || 0;
+              const shipQty = Number(prod.cantidad_envio) || 0;
+              await updateProductInSupabase(prod.id, {
+                cantidad_disponible: disp + 1,
+                cantidad_envio: Math.max(0, shipQty - 1),
+              });
+            }
+          }
+        }
+      }
+
+      const { error } = await supabaseClient.from('envios').delete().eq('id', ship.id);
+      if (error) {
+        showToast('Error al eliminar envío: ' + error.message, 'error');
+        return;
+      }
+      shipmentsList = shipmentsList.filter((s) => s.id !== ship.id);
+      renderShipmentsTable();
+      showToast('Envío eliminado');
+    }
+
+    el.btnOpenShipments.addEventListener('click', openShipmentsModal);
+    el.btnCloseShipments.addEventListener('click', closeShipmentsModal);
+    el.shipmentsModal.addEventListener('click', (e) => {
+      if (e.target === el.shipmentsModal) closeShipmentsModal();
+    });
+    el.btnShipAddItem.addEventListener('click', addShipDraftItem);
+    el.shipItemSearch.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addShipDraftItem();
+      }
+    });
+    el.shipItemsList.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-rem-ship-item]');
+      if (!btn) return;
+      shipDraftItems.splice(Number(btn.dataset.remShipItem), 1);
+      renderShipDraftItems();
+    });
+    el.shipmentForm.addEventListener('submit', handleShipmentSubmit);
+    el.shipFilterState.addEventListener('change', renderShipmentsTable);
+    el.shipmentsTableBody.addEventListener('click', (e) => {
+      const sentBtn = e.target.closest('[data-mark-sent]');
+      if (sentBtn) {
+        markShipmentSent(sentBtn.dataset.markSent);
+        return;
+      }
+      const delBtn = e.target.closest('[data-delete-ship]');
+      if (delBtn) deleteShipment(delBtn.dataset.deleteShip);
+    });
+
+    // =========================================================================
+    // MÓDULO COTIZAR
+    // =========================================================================
+    let quoteItems = [];
+
+    function openQuoteModal() {
+      el.quoteProductsDatalist.innerHTML = state.products
+        .map((p) => `<option value="${escapeHtml(p.codigo)} — ${escapeHtml(p.nombre)}"></option>`)
+        .join('');
+      el.quoteModal.classList.remove('hidden');
+      renderQuoteItems();
+    }
+
+    function closeQuoteModal() {
+      el.quoteModal.classList.add('hidden');
+    }
+
+    function addQuoteItem() {
+      const raw = el.quoteProductSearch.value.trim();
+      if (!raw) return;
+      const codePart = raw.split('—')[0].trim().toLowerCase();
+      const qLower = raw.toLowerCase();
+      const product = state.products.find(
+        (p) => (p.codigo || '').toLowerCase() === codePart || (p.nombre || '').toLowerCase() === qLower
+      ) || state.products.find(
+        (p) => (p.codigo || '').toLowerCase().includes(qLower) || (p.nombre || '').toLowerCase().includes(qLower)
+      );
+
+      if (!product) {
+        showToast('Producto no encontrado', 'error');
+        return;
+      }
+
+      const existing = quoteItems.find((it) => it.id === product.id);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        quoteItems.push({
+          id: product.id,
+          codigo: product.codigo,
+          nombre: product.nombre,
+          precio: Number(product.precio_venta) || 0,
+          qty: 1,
+        });
+      }
+      el.quoteProductSearch.value = '';
+      renderQuoteItems();
+    }
+
+    function renderQuoteItems() {
+      if (quoteItems.length === 0) {
+        el.quoteItemsList.innerHTML = '<p class="py-4 text-center text-xs text-slate-400">Agrega productos para cotizar</p>';
+      } else {
+        el.quoteItemsList.innerHTML = quoteItems
+          .map((it, idx) => `
+            <div class="py-2 flex items-center justify-between gap-2 text-xs">
+              <div class="min-w-0 flex-1">
+                <span class="font-mono font-bold text-indigo-600">${escapeHtml(it.codigo)}</span>
+                <span class="font-semibold text-slate-800"> · ${escapeHtml(it.nombre)}</span>
+                <span class="text-slate-500"> (${formatCurrency(it.precio)} c/u)</span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-q-dec="${idx}" class="w-6 h-6 rounded bg-slate-200 hover:bg-slate-300 font-bold">-</button>
+                <span class="w-5 text-center font-bold">${it.qty}</span>
+                <button type="button" data-q-inc="${idx}" class="w-6 h-6 rounded bg-slate-200 hover:bg-slate-300 font-bold">+</button>
+                <button type="button" data-q-rem="${idx}" class="text-red-500 hover:text-red-700 font-bold px-1">&times;</button>
+              </div>
+            </div>
+          `)
+          .join('');
+      }
+      updateQuoteTotals();
+    }
+
+    function updateQuoteTotals() {
+      const subtotal = quoteItems.reduce((acc, it) => acc + it.precio * it.qty, 0);
+      const discount = Math.max(0, Number(el.quoteDiscount.value) || 0);
+      const shipping = Math.max(0, Number(el.quoteShipping.value) || 0);
+      const total = Math.max(0, subtotal - discount + shipping);
+
+      el.quoteSubtotal.textContent = formatCurrency(subtotal);
+      el.quoteDiscountVal.textContent = formatCurrency(discount);
+      el.quoteShippingVal.textContent = formatCurrency(shipping);
+      el.quoteTotal.textContent = formatCurrency(total);
+    }
+
+    function buildQuoteText() {
+      const client = el.quoteClient.value.trim();
+      const subtotal = quoteItems.reduce((acc, it) => acc + it.precio * it.qty, 0);
+      const discount = Math.max(0, Number(el.quoteDiscount.value) || 0);
+      const shipping = Math.max(0, Number(el.quoteShipping.value) || 0);
+      const total = Math.max(0, subtotal - discount + shipping);
+
+      const lines = [
+        `*Cotización Anime Blu-ray Store*`,
+        client ? `Cliente: ${client}` : null,
+        `---`,
+        ...quoteItems.map((it) => `• ${it.qty}x ${it.nombre} (${formatCurrency(it.precio * it.qty)})`),
+        `---`,
+        `Subtotal: ${formatCurrency(subtotal)}`,
+        discount > 0 ? `Descuento: -${formatCurrency(discount)}` : null,
+        shipping > 0 ? `Envío: ${formatCurrency(shipping)}` : null,
+        `*Total: ${formatCurrency(total)}*`,
+      ].filter(Boolean);
+      return lines.join('\n');
+    }
+
+    el.btnOpenQuote.addEventListener('click', openQuoteModal);
+    el.btnCloseQuote.addEventListener('click', closeQuoteModal);
+    el.quoteModal.addEventListener('click', (e) => {
+      if (e.target === el.quoteModal) closeQuoteModal();
+    });
+    el.btnQuoteAdd.addEventListener('click', addQuoteItem);
+    el.quoteProductSearch.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addQuoteItem();
+      }
+    });
+    el.quoteItemsList.addEventListener('click', (e) => {
+      const dec = e.target.closest('[data-q-dec]');
+      if (dec) {
+        const idx = Number(dec.dataset.qDec);
+        if (quoteItems[idx].qty > 1) quoteItems[idx].qty -= 1;
+        else quoteItems.splice(idx, 1);
+        renderQuoteItems();
+        return;
+      }
+      const inc = e.target.closest('[data-q-inc]');
+      if (inc) {
+        quoteItems[Number(inc.dataset.qInc)].qty += 1;
+        renderQuoteItems();
+        return;
+      }
+      const rem = e.target.closest('[data-q-rem]');
+      if (rem) {
+        quoteItems.splice(Number(rem.dataset.qRem), 1);
+        renderQuoteItems();
+      }
+    });
+    el.quoteDiscount.addEventListener('input', updateQuoteTotals);
+    el.quoteShipping.addEventListener('input', updateQuoteTotals);
+    el.btnQuoteCopy.addEventListener('click', async () => {
+      if (quoteItems.length === 0) {
+        showToast('Agrega al menos un producto para copiar', 'info');
+        return;
+      }
+      await navigator.clipboard.writeText(buildQuoteText());
+      showToast('Cotización copiada al portapapeles');
+    });
+    el.btnQuoteWhatsapp.addEventListener('click', () => {
+      if (quoteItems.length === 0) {
+        showToast('Agrega al menos un producto para enviar', 'info');
+        return;
+      }
+      let cel = el.quoteCel.value.replace(/\D/g, '');
+      if (cel.length === 8) cel = '591' + cel;
+      const text = encodeURIComponent(buildQuoteText());
+      const url = cel ? `https://wa.me/${cel}?text=${text}` : `https://wa.me/?text=${text}`;
+      window.open(url, '_blank');
     });
 
     // Inicialización
