@@ -3758,38 +3758,68 @@
         cancelada: 'bg-slate-100 text-slate-700 border-slate-200',
       };
 
-      el.reservesHistoryTableBody.innerHTML = filtered.map((r) => {
-        const badgeClass = stateBadges[r.estado] || 'bg-slate-100 text-slate-700 border-slate-200';
-        const pagado = Number(r.monto_pagado) || 0;
-        const saldo = Number(r.saldo_pendiente) || 0;
-        const nivel = r.nivel || 1;
+      const groupsMap = new Map();
+      for (const r of filtered) {
+        const key = `${(r.cliente_nombre || '').trim().toLowerCase()}|${(r.telefono || '').trim()}|${r.fecha_recojo || ''}|${r.nivel || 1}`;
+        if (!groupsMap.has(key)) {
+          groupsMap.set(key, []);
+        }
+        groupsMap.get(key).push(r);
+      }
+      const groups = Array.from(groupsMap.values());
+
+      el.reservesHistoryTableBody.innerHTML = groups.map((items) => {
+        const first = items[0];
+        const pagado = items.reduce((acc, r) => acc + (Number(r.monto_pagado) || 0), 0);
+        const saldo = items.reduce((acc, r) => acc + (Number(r.saldo_pendiente) || 0), 0);
+        const nivel = first.nivel || 1;
+
+        const itemsHtml = items.map((r) => {
+          const noStockTag = r.estado === 'activa' && r.stock_descontado === false
+            ? `<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-semibold">Sin stock</span>
+               <button type="button" data-mark-ready-reserve="${r.id}"
+                 class="px-1.5 py-0.5 rounded bg-sky-600 hover:bg-sky-700 text-white text-[10px] font-semibold transition">
+                 Marcar lista
+               </button>`
+            : '';
+          return `
+            <div class="flex flex-wrap items-center gap-1.5 py-0.5">
+              <span class="font-medium text-slate-800">• ${escapeHtml(r.nombre_producto || '—')}</span>
+              <span class="text-[11px] font-mono text-slate-500">(${escapeHtml(r.codigo || '')})</span>
+              ${noStockTag}
+            </div>
+          `;
+        }).join('');
+
+        const uniqueStates = [...new Set(items.map((r) => r.estado || '—'))];
+        const statesHtml = uniqueStates.length === 1
+          ? (() => {
+              const st = uniqueStates[0];
+              const badgeClass = stateBadges[st] || 'bg-slate-100 text-slate-700 border-slate-200';
+              return `<span class="inline-flex px-2 py-0.5 rounded-full border text-[11px] font-semibold capitalize ${badgeClass}">${escapeHtml(st)}</span>`;
+            })()
+          : items.map((r) => {
+              const st = r.estado || '—';
+              const badgeClass = stateBadges[st] || 'bg-slate-100 text-slate-700 border-slate-200';
+              return `<span class="inline-flex px-1.5 py-0.5 rounded-full border text-[10px] font-semibold capitalize ${badgeClass}">${escapeHtml(st)}</span>`;
+            }).join(' ');
+
         return `
-          <tr class="hover:bg-slate-50">
+          <tr class="hover:bg-slate-50 align-top">
             <td class="py-2.5 pr-3">
-              <div class="font-semibold text-slate-800">${escapeHtml(r.cliente_nombre || '—')}</div>
-              <div class="text-xs text-slate-500">${escapeHtml(r.telefono || 'Sin teléfono')}</div>
+              <div class="font-semibold text-slate-800">${escapeHtml(first.cliente_nombre || '—')}</div>
+              <div class="text-xs text-slate-500">${escapeHtml(first.telefono || 'Sin teléfono')}</div>
             </td>
-            <td class="py-2.5 px-3">
-              <div class="font-medium text-slate-800">${escapeHtml(r.nombre_producto || '—')}</div>
-              <div class="text-[11px] font-mono text-slate-500">${escapeHtml(r.codigo || '')}</div>
-            </td>
-            <td class="py-2.5 px-3 text-xs font-semibold text-slate-700">Nivel ${nivel}</td>
-            <td class="py-2.5 px-3 text-xs font-mono text-slate-700">${escapeHtml(r.fecha_recojo || '—')}</td>
-            <td class="py-2.5 px-3 text-xs font-mono text-slate-700">${escapeHtml(r.fecha_limite || r.fecha_recojo || '—')}</td>
-            <td class="py-2.5 px-3 text-right text-xs">
+            <td class="py-2.5 px-3 text-xs">${itemsHtml}</td>
+            <td class="py-2.5 px-3 text-xs font-semibold text-slate-700 whitespace-nowrap">Nivel ${nivel}</td>
+            <td class="py-2.5 px-3 text-xs font-mono text-slate-700 whitespace-nowrap">${escapeHtml(first.fecha_recojo || '—')}</td>
+            <td class="py-2.5 px-3 text-xs font-mono text-slate-700 whitespace-nowrap">${escapeHtml(first.fecha_limite || first.fecha_recojo || '—')}</td>
+            <td class="py-2.5 px-3 text-right text-xs whitespace-nowrap">
               <div class="font-semibold text-emerald-700">${formatCurrency(pagado)}</div>
               <div class="text-slate-500">Saldo: ${formatCurrency(saldo)}</div>
             </td>
             <td class="py-2.5 pl-3">
-              <div class="flex items-center gap-1.5">
-                <span class="inline-flex px-2 py-0.5 rounded-full border text-[11px] font-semibold capitalize ${badgeClass}">
-                  ${escapeHtml(r.estado || '—')}
-                </span>
-                ${r.estado === 'activa' && r.stock_descontado === false ? `<button type="button" data-mark-ready-reserve="${r.id}"
-                  class="px-2 py-0.5 rounded bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-semibold transition">
-                  Marcar lista
-                </button>` : ''}
-              </div>
+              <div class="flex flex-wrap items-center gap-1">${statesHtml}</div>
             </td>
           </tr>
         `;
