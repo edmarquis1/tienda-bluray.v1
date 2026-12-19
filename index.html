@@ -2040,6 +2040,10 @@
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
                   <span class="text-amber-700 font-mono text-xs">Recoge: ${escapeHtml(r.fecha_recojo)}${limitDate && limitDate !== r.fecha_recojo ? ` · Límite: ${escapeHtml(limitDate)}` : ''}</span>
+                  ${r.stock_descontado === false ? `<button type="button" data-mark-ready-reserve="${r.id}"
+                    class="px-2 py-0.5 rounded bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-semibold transition">
+                    Marcar lista
+                  </button>` : ''}
                   <button type="button" data-deliver-reserve="${r.id}"
                     class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition">
                     Entregar
@@ -2443,6 +2447,17 @@
           await cancelSpecificReserve(Number(cancelBtn.dataset.cancelReserve) || cancelBtn.dataset.cancelReserve);
         } finally {
           cancelBtn.disabled = false;
+        }
+        return;
+      }
+      const readyBtn = e.target.closest('[data-mark-ready-reserve]');
+      if (readyBtn) {
+        if (readyBtn.disabled) return;
+        readyBtn.disabled = true;
+        try {
+          await markReserveReady(Number(readyBtn.dataset.markReadyReserve) || readyBtn.dataset.markReadyReserve);
+        } finally {
+          readyBtn.disabled = false;
         }
       }
     });
@@ -3627,14 +3642,72 @@
               <div class="text-slate-500">Saldo: ${formatCurrency(saldo)}</div>
             </td>
             <td class="py-2.5 pl-3">
-              <span class="inline-flex px-2 py-0.5 rounded-full border text-[11px] font-semibold capitalize ${badgeClass}">
-                ${escapeHtml(r.estado || '—')}
-              </span>
+              <div class="flex items-center gap-1.5">
+                <span class="inline-flex px-2 py-0.5 rounded-full border text-[11px] font-semibold capitalize ${badgeClass}">
+                  ${escapeHtml(r.estado || '—')}
+                </span>
+                ${r.estado === 'activa' && r.stock_descontado === false ? `<button type="button" data-mark-ready-reserve="${r.id}"
+                  class="px-2 py-0.5 rounded bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-semibold transition">
+                  Marcar lista
+                </button>` : ''}
+              </div>
             </td>
           </tr>
         `;
       }).join('');
     }
+
+    async function markReserveReady(reserveId) {
+      if (!supabaseClient) return;
+      const reserve = state.reserves.find((r) => String(r.id) === String(reserveId))
+        || allReservesHistory.find((r) => String(r.id) === String(reserveId));
+      if (!reserve) return;
+
+      const product = state.products.find((p) => p.id === reserve.producto_id);
+      if (product) {
+        const res = Number(product.cantidad_reservada) || 0;
+        const updated = await updateProductInSupabase(
+          product.id,
+          { cantidad_reservada: res + 1 },
+          `Reserva de ${reserve.cliente_nombre} marcada como lista`
+        );
+        if (!updated) return;
+      }
+
+      const { error } = await supabaseClient
+        .from('reservas')
+        .update({ stock_descontado: true })
+        .eq('id', reserve.id);
+
+      if (error) {
+        showToast('Error al actualizar reserva: ' + error.message, 'error');
+        return;
+      }
+
+      reserve.stock_descontado = true;
+      const inState = state.reserves.find((r) => r.id === reserve.id);
+      if (inState) inState.stock_descontado = true;
+      const inHist = allReservesHistory.find((r) => r.id === reserve.id);
+      if (inHist) inHist.stock_descontado = true;
+
+      if (!el.detailModal.classList.contains('hidden') && state.selectedProductId === reserve.producto_id) {
+        openDetailModal(reserve.producto_id);
+      }
+      if (!el.reservesHistoryModal.classList.contains('hidden')) {
+        renderReservesHistoryTable();
+      }
+    }
+
+    el.reservesHistoryTableBody.addEventListener('click', async (e) => {
+      const readyBtn = e.target.closest('[data-mark-ready-reserve]');
+      if (!readyBtn || readyBtn.disabled) return;
+      readyBtn.disabled = true;
+      try {
+        await markReserveReady(Number(readyBtn.dataset.markReadyReserve) || readyBtn.dataset.markReadyReserve);
+      } finally {
+        readyBtn.disabled = false;
+      }
+    });
 
     el.btnOpenReservesHistory.addEventListener('click', openReservesHistoryModal);
     el.btnCloseReservesHistory.addEventListener('click', closeReservesHistoryModal);
