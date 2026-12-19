@@ -211,6 +211,11 @@
               <span>Productos en Reserva</span>
               <span id="reserved-tab-count" class="px-1.5 py-0.5 text-xs rounded-full bg-amber-100 text-amber-800 font-bold">0</span>
             </button>
+            <button type="button" data-view-tab="bajo_pedido"
+              class="view-tab-btn px-4 py-2 rounded-md text-sm font-semibold text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-2">
+              <span>Reservas Bajo Pedido</span>
+              <span id="under-order-tab-count" class="px-1.5 py-0.5 text-xs rounded-full bg-indigo-100 text-indigo-800 font-bold">0</span>
+            </button>
             <button type="button" data-view-tab="envios"
               class="view-tab-btn px-4 py-2 rounded-md text-sm font-semibold text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-2">
               <span>En Envío</span>
@@ -1337,6 +1342,7 @@
       statTotalReserved: document.getElementById('stat-total-reserved'),
       statTotalShipping: document.getElementById('stat-total-shipping'),
       reservedTabCount: document.getElementById('reserved-tab-count'),
+      underOrderTabCount: document.getElementById('under-order-tab-count'),
       shippingTabCount: document.getElementById('shipping-tab-count'),
       resultsSummary: document.getElementById('results-summary'),
       loadingState: document.getElementById('loading-state'),
@@ -1693,6 +1699,7 @@
       const q = state.search.trim().toLowerCase();
       return state.products.filter((p) => {
         if (state.viewTab === 'reservas' && (Number(p.cantidad_reservada) || 0) <= 0) return false;
+        if (state.viewTab === 'bajo_pedido' && !state.reserves.some((r) => r.producto_id === p.id && r.stock_descontado === false)) return false;
         if (state.viewTab === 'envios' && (Number(p.cantidad_envio) || 0) <= 0) return false;
         if (state.onlyOutOfStock && (Number(p.cantidad_disponible) || 0) > 0) return false;
         if (state.category !== 'Todos' && p.categoria !== state.category) return false;
@@ -1749,11 +1756,15 @@
         if (r > 0) resTitles += 1;
         if (s > 0) shipTitles += 1;
       }
+      const underOrderTitles = new Set(
+        state.reserves.filter((r) => r.stock_descontado === false).map((r) => r.producto_id)
+      ).size;
       el.statTotalTitles.textContent = state.products.length;
       el.statTotalAvailable.textContent = avail;
       el.statTotalReserved.textContent = res;
       el.statTotalShipping.textContent = ship;
       el.reservedTabCount.textContent = resTitles;
+      el.underOrderTabCount.textContent = underOrderTitles;
       el.shippingTabCount.textContent = shipTitles;
     }
 
@@ -1796,6 +1807,7 @@
           .map((p) => {
             const disp = Number(p.cantidad_disponible) || 0;
             const res = Number(p.cantidad_reservada) || 0;
+            const underOrderCount = state.reserves.filter((r) => r.producto_id === p.id && r.stock_descontado === false).length;
             const badge = getStockBadge(disp);
             return `
               <tr class="hover:bg-slate-50/80 transition">
@@ -1803,6 +1815,7 @@
                 <td class="py-2.5 px-3 font-semibold text-slate-900">
                   <div>${escapeHtml(p.nombre)}</div>
                   ${res > 0 ? `<span class="inline-block mt-0.5 text-[11px] font-bold text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded">Reservados: ${res}</span>` : ''}
+                  ${underOrderCount > 0 ? `<span class="inline-block mt-0.5 text-[11px] font-bold text-indigo-700 bg-indigo-100 px-1.5 py-0.5 rounded">Bajo pedido: ${underOrderCount}</span>` : ''}
                   ${(Number(p.cantidad_envio) || 0) > 0 ? `<span class="inline-block mt-0.5 text-[11px] font-bold text-sky-700 bg-sky-100 px-1.5 py-0.5 rounded">En envío: ${Number(p.cantidad_envio)}</span>` : ''}
                 </td>
                 <td class="py-2.5 px-3 text-xs text-slate-600 whitespace-nowrap">${escapeHtml(p.categoria)}</td>
@@ -1839,6 +1852,7 @@
         .map((p, index) => {
           const badge = getStockBadge(p.cantidad_disponible);
           const reserved = Number(p.cantidad_reservada) || 0;
+          const underOrderCount = state.reserves.filter((r) => r.producto_id === p.id && r.stock_descontado === false).length;
           const imgUrl = safeImageUrl(p.imagen_url);
           return `
             <article class="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition overflow-hidden flex flex-col">
@@ -1856,6 +1870,13 @@
                   reserved > 0
                     ? `<span class="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500 text-white shadow-sm">
                         Reservados: ${reserved}
+                      </span>`
+                    : ''
+                }
+                ${
+                  underOrderCount > 0
+                    ? `<span class="absolute top-10 left-2.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-600 text-white shadow-sm">
+                        Bajo pedido: ${underOrderCount}
                       </span>`
                     : ''
                 }
@@ -3772,6 +3793,7 @@
       if (!el.reservesHistoryModal.classList.contains('hidden')) {
         renderReservesHistoryTable();
       }
+      renderAll();
     }
 
     el.reservesHistoryTableBody.addEventListener('click', async (e) => {
