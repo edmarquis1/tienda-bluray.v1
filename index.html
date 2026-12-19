@@ -2381,29 +2381,34 @@
       const product = state.products.find((p) => p.id === state.selectedProductId);
       if (!reserve || !product || !supabaseClient) return;
 
-      if (reserve.stock_descontado !== false) {
-        const res = Number(product.cantidad_reservada) || 0;
-        if (res <= 0) {
-          showToast('No hay unidades reservadas para entregar', 'error');
-          return;
-        }
-        const updated = await updateProductInSupabase(
-          product.id,
-          { cantidad_reservada: res - 1 },
-          `Reserva de ${reserve.cliente_nombre} entregada`
-        );
-        if (!updated) return;
-      } else {
-        showToast(`Reserva de ${reserve.cliente_nombre} entregada`);
+      if (reserve.stock_descontado !== false && (Number(product.cantidad_reservada) || 0) <= 0) {
+        showToast('No hay unidades reservadas para entregar', 'error');
+        return;
       }
 
       const { error } = await supabaseClient
         .from('reservas')
         .update({ estado: 'completada' })
         .eq('id', reserve.id);
-      if (!error) {
-        state.reserves = state.reserves.filter((r) => r.id !== reserve.id);
+
+      if (error) {
+        showToast('Error al entregar reserva: ' + error.message, 'error');
+        return;
       }
+
+      state.reserves = state.reserves.filter((r) => r.id !== reserve.id);
+
+      if (reserve.stock_descontado !== false) {
+        const res = Number(product.cantidad_reservada) || 0;
+        await updateProductInSupabase(
+          product.id,
+          { cantidad_reservada: Math.max(0, res - 1) },
+          `Reserva de ${reserve.cliente_nombre} entregada`
+        );
+      } else {
+        showToast(`Reserva de ${reserve.cliente_nombre} entregada`);
+      }
+
       const saldo = reserve.saldo_pendiente !== undefined && reserve.saldo_pendiente !== null
         ? Number(reserve.saldo_pendiente)
         : Number(product.precio_venta) || 0;
@@ -2418,31 +2423,36 @@
       const product = state.products.find((p) => p.id === state.selectedProductId);
       if (!reserve || !product || !supabaseClient) return;
 
-      if (reserve.stock_descontado !== false) {
-        const disp = Number(product.cantidad_disponible) || 0;
-        const res = Number(product.cantidad_reservada) || 0;
-        if (res <= 0) {
-          showToast('No hay unidades reservadas para liberar', 'error');
-          return;
-        }
-        await updateProductInSupabase(
-          product.id,
-          {
-            cantidad_disponible: disp + 1,
-            cantidad_reservada: res - 1,
-          },
-          `Reserva de ${reserve.cliente_nombre} cancelada`
-        );
-      } else {
-        showToast(`Reserva de ${reserve.cliente_nombre} cancelada`);
+      if (reserve.stock_descontado !== false && (Number(product.cantidad_reservada) || 0) <= 0) {
+        showToast('No hay unidades reservadas para liberar', 'error');
+        return;
       }
 
       const { error } = await supabaseClient
         .from('reservas')
         .update({ estado: 'cancelada' })
         .eq('id', reserve.id);
-      if (!error) {
-        state.reserves = state.reserves.filter((r) => r.id !== reserve.id);
+
+      if (error) {
+        showToast('Error al cancelar reserva: ' + error.message, 'error');
+        return;
+      }
+
+      state.reserves = state.reserves.filter((r) => r.id !== reserve.id);
+
+      if (reserve.stock_descontado !== false) {
+        const disp = Number(product.cantidad_disponible) || 0;
+        const res = Number(product.cantidad_reservada) || 0;
+        await updateProductInSupabase(
+          product.id,
+          {
+            cantidad_disponible: disp + 1,
+            cantidad_reservada: Math.max(0, res - 1),
+          },
+          `Reserva de ${reserve.cliente_nombre} cancelada`
+        );
+      } else {
+        showToast(`Reserva de ${reserve.cliente_nombre} cancelada`);
       }
       openDetailModal(product.id);
     }
@@ -2578,12 +2588,40 @@
       const source = res > 0 ? el.saleSourceSelect.value : 'disponible';
 
       if (source === 'reservada') {
+        const oldestReserve = state.reserves.find((r) => r.producto_id === product.id);
+        if (oldestReserve?.stock_descontado === false) {
+          el.btnActionSale.disabled = true;
+          const saleDiscount = Math.max(0, Number(el.saleDiscountInput?.value) || 0);
+          if (supabaseClient) {
+            const { error: compErr } = await supabaseClient
+              .from('reservas')
+              .update({ estado: 'completada' })
+              .eq('id', oldestReserve.id);
+            if (compErr) {
+              showToast('Error al completar reserva: ' + compErr.message, 'error');
+              el.btnActionSale.disabled = false;
+              return;
+            }
+            state.reserves = state.reserves.filter((r) => r.id !== oldestReserve.id);
+          }
+          const saldo = oldestReserve.saldo_pendiente !== undefined && oldestReserve.saldo_pendiente !== null
+            ? Number(oldestReserve.saldo_pendiente)
+            : Number(product.precio_venta) || 0;
+          if (saldo > 0) {
+            const finalSaldo = Math.max(0, saldo - saleDiscount);
+            await recordSalesInSupabase([{ product, qty: 1, origen: 'reservada', customPrice: finalSaldo, metodo_pago: el.salePaymentMethod.value || 'Efectivo' }]);
+          }
+          if (el.saleDiscountInput) el.saleDiscountInput.value = '0';
+          el.btnActionSale.disabled = false;
+          showToast('Venta de apartado bajo pedido completada');
+          openDetailModal(product.id);
+          return;
+        }
         if (res <= 0) {
           showToast('No hay unidades reservadas para descontar', 'error');
           return;
         }
         el.btnActionSale.disabled = true;
-        const oldestReserve = state.reserves.find((r) => r.producto_id === product.id);
         const updated = await updateProductInSupabase(
           product.id,
           { cantidad_reservada: res - 1 },
@@ -4067,11 +4105,16 @@
           const disp = Number(prod?.cantidad_disponible) || 0;
           const shipQty = Number(prod?.cantidad_envio) || 0;
           if (prod && disp > 0) {
-            await updateProductInSupabase(prod.id, {
+            const ok = await updateProductInSupabase(prod.id, {
               cantidad_disponible: disp - 1,
               cantidad_envio: shipQty + 1,
             });
-            itemsToSave.push({ ...it, stock_reservado: true });
+            if (ok) {
+              itemsToSave.push({ ...it, stock_reservado: true });
+            } else {
+              showToast(`No se pudo apartar stock de ${prod.codigo}`, 'error');
+              itemsToSave.push({ ...it, stock_reservado: false });
+            }
           } else {
             itemsToSave.push({ ...it, stock_reservado: false });
           }
