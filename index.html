@@ -15,6 +15,7 @@
       #auth-view, #app-view, #detail-modal, #pos-modal, #history-modal,
       #reserves-history-modal, #create-modal, #reserve-modal,
       #confirm-delete-modal, #toast-container,
+      #shipments-modal, #quote-modal,
       #qr-print-header, #qr-print-controls {
         display: none !important;
       }
@@ -428,6 +429,10 @@
               <div>
                 <span class="block text-xs text-slate-500">En Reserva</span>
                 <span id="detail-reservada" class="font-bold text-amber-600 text-base">0</span>
+              </div>
+              <div>
+                <span class="block text-xs text-slate-500">En Envío</span>
+                <span id="detail-envio" class="font-bold text-sky-600 text-base">0</span>
               </div>
               <div>
                 <span class="block text-xs text-slate-500">Discos BD</span>
@@ -1368,6 +1373,7 @@
       detailStockBadge: document.getElementById('detail-stock-badge'),
       detailDisponible: document.getElementById('detail-disponible'),
       detailReservada: document.getElementById('detail-reservada'),
+      detailEnvio: document.getElementById('detail-envio'),
       detailDiscos: document.getElementById('detail-discos'),
       detailContenido: document.getElementById('detail-contenido'),
       detailQr: document.getElementById('detail-qr'),
@@ -1621,22 +1627,24 @@
             .eq('id', r.id);
 
           if (!upErr) {
-            const prod = state.products.find((p) => p.id === r.producto_id);
-            if (prod) {
-              const disp = Number(prod.cantidad_disponible) || 0;
-              const res = Number(prod.cantidad_reservada) || 0;
-              const { data: updatedProd } = await supabaseClient
-                .from('productos')
-                .update({
-                  cantidad_disponible: disp + 1,
-                  cantidad_reservada: Math.max(0, res - 1),
-                })
-                .eq('id', prod.id)
-                .select()
-                .single();
-              if (updatedProd) {
-                const idx = state.products.findIndex((p) => p.id === prod.id);
-                if (idx !== -1) state.products[idx] = updatedProd;
+            if (r.stock_descontado !== false) {
+              const prod = state.products.find((p) => p.id === r.producto_id);
+              if (prod) {
+                const disp = Number(prod.cantidad_disponible) || 0;
+                const res = Number(prod.cantidad_reservada) || 0;
+                const { data: updatedProd } = await supabaseClient
+                  .from('productos')
+                  .update({
+                    cantidad_disponible: disp + 1,
+                    cantidad_reservada: Math.max(0, res - 1),
+                  })
+                  .eq('id', prod.id)
+                  .select()
+                  .single();
+                if (updatedProd) {
+                  const idx = state.products.findIndex((p) => p.id === prod.id);
+                  if (idx !== -1) state.products[idx] = updatedProd;
+                }
               }
             }
             expiredCount += 1;
@@ -2015,7 +2023,8 @@
       el.editImagenUrl.value = product.imagen_url || '';
 
       // Controles Reserva y Venta
-      el.btnActionReserve.disabled = disponible <= 0;
+      el.detailEnvio.textContent = Number(product.cantidad_envio) || 0;
+      el.btnActionReserve.disabled = false;
       el.btnActionUnreserve.disabled = reservada <= 0;
 
       const prodReserves = state.reserves.filter((r) => r.producto_id === product.id);
@@ -2161,9 +2170,12 @@
     }
 
     function populateReserveDatalist() {
-      const available = state.products.filter((p) => (Number(p.cantidad_disponible) || 0) > 0);
-      el.reserveProductsDatalist.innerHTML = available
-        .map((p) => `<option value="${escapeHtml(p.codigo)} — ${escapeHtml(p.nombre)}"></option>`)
+      el.reserveProductsDatalist.innerHTML = state.products
+        .map((p) => {
+          const disp = Number(p.cantidad_disponible) || 0;
+          const suffix = disp <= 0 ? ' (Sin stock - preparar)' : '';
+          return `<option value="${escapeHtml(p.codigo)} — ${escapeHtml(p.nombre)}${suffix}"></option>`;
+        })
         .join('');
     }
 
@@ -2177,24 +2189,32 @@
         return;
       }
       el.reserveCartList.innerHTML = state.reserveCart
-        .map((p, idx) => `
-          <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs">
-            <div class="min-w-0 flex-1">
-              <span class="font-mono font-bold text-indigo-600">${escapeHtml(p.codigo)}</span>
-              <span class="text-slate-800 font-medium truncate"> · ${escapeHtml(p.nombre)}</span>
+        .map((p, idx) => {
+          const disp = Number(p.cantidad_disponible) || 0;
+          const underOrderBadge = disp <= 0
+            ? `<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-bold">Bajo pedido</span>`
+            : '';
+          return `
+            <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs">
+              <div class="min-w-0 flex-1 flex items-center gap-1.5">
+                <span class="font-mono font-bold text-indigo-600 shrink-0">${escapeHtml(p.codigo)}</span>
+                <span class="text-slate-800 font-medium truncate">${escapeHtml(p.nombre)}</span>
+                ${underOrderBadge}
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="font-semibold text-emerald-700">${formatCurrency(p.precio_venta)}</span>
+                <button type="button" data-remove-reserve-idx="${idx}" class="text-red-500 hover:text-red-700 font-bold text-sm leading-none px-1">&times;</button>
+              </div>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="font-semibold text-emerald-700">${formatCurrency(p.precio_venta)}</span>
-              <button type="button" data-remove-reserve-idx="${idx}" class="text-red-500 hover:text-red-700 font-bold text-sm leading-none px-1">&times;</button>
-            </div>
-          </div>
-        `)
+          `;
+        })
         .join('');
     }
 
     function addProductToReserveCart() {
-      const query = el.reserveProductSearch.value.trim();
-      if (!query) return;
+      const raw = el.reserveProductSearch.value.trim();
+      if (!raw) return;
+      const query = raw.replace(/\s*\(Sin stock - preparar\)\s*$/i, '').trim();
       const codePart = query.split('—')[0].trim().toLowerCase();
       const qLower = query.toLowerCase();
 
@@ -2206,12 +2226,6 @@
 
       if (!product) {
         showToast('Producto no encontrado', 'error');
-        return;
-      }
-      const disp = Number(product.cantidad_disponible) || 0;
-      const alreadyInCart = state.reserveCart.filter((item) => item.id === product.id).length;
-      if (disp - alreadyInCart <= 0) {
-        showToast('No hay más stock disponible de este producto', 'error');
         return;
       }
 
@@ -2262,11 +2276,6 @@
       if (productId !== null && productId !== undefined) {
         const product = state.products.find((p) => p.id === productId);
         if (product) {
-          const disp = Number(product.cantidad_disponible) || 0;
-          if (disp <= 0) {
-            showToast('No hay stock disponible para reservar', 'error');
-            return;
-          }
           state.reserveCart.push(product);
         }
       }
@@ -2371,44 +2380,63 @@
       const reserve = state.reserves.find((r) => r.id === reserveId);
       const product = state.products.find((p) => p.id === state.selectedProductId);
       if (!reserve || !product || !supabaseClient) return;
-      const res = Number(product.cantidad_reservada) || 0;
-      if (res <= 0) {
-        showToast('No hay unidades reservadas para entregar', 'error');
-        return;
-      }
-      const updated = await updateProductInSupabase(
-        product.id,
-        { cantidad_reservada: res - 1 },
-        `Reserva de ${reserve.cliente_nombre} entregada`
-      );
-      if (updated) {
-        const { error } = await supabaseClient
-          .from('reservas')
-          .update({ estado: 'completada' })
-          .eq('id', reserve.id);
-        if (!error) {
-          state.reserves = state.reserves.filter((r) => r.id !== reserve.id);
+
+      if (reserve.stock_descontado !== false) {
+        const res = Number(product.cantidad_reservada) || 0;
+        if (res <= 0) {
+          showToast('No hay unidades reservadas para entregar', 'error');
+          return;
         }
-        const saldo = reserve.saldo_pendiente !== undefined && reserve.saldo_pendiente !== null
-          ? Number(reserve.saldo_pendiente)
-          : Number(product.precio_venta) || 0;
-        if (saldo > 0) {
-          await recordSalesInSupabase([{ product, qty: 1, origen: 'reservada', customPrice: saldo, metodo_pago: el.salePaymentMethod.value || 'Efectivo' }]);
-        }
-        openDetailModal(product.id);
+        const updated = await updateProductInSupabase(
+          product.id,
+          { cantidad_reservada: res - 1 },
+          `Reserva de ${reserve.cliente_nombre} entregada`
+        );
+        if (!updated) return;
+      } else {
+        showToast(`Reserva de ${reserve.cliente_nombre} entregada`);
       }
+
+      const { error } = await supabaseClient
+        .from('reservas')
+        .update({ estado: 'completada' })
+        .eq('id', reserve.id);
+      if (!error) {
+        state.reserves = state.reserves.filter((r) => r.id !== reserve.id);
+      }
+      const saldo = reserve.saldo_pendiente !== undefined && reserve.saldo_pendiente !== null
+        ? Number(reserve.saldo_pendiente)
+        : Number(product.precio_venta) || 0;
+      if (saldo > 0) {
+        await recordSalesInSupabase([{ product, qty: 1, origen: 'reservada', customPrice: saldo, metodo_pago: el.salePaymentMethod.value || 'Efectivo' }]);
+      }
+      openDetailModal(product.id);
     }
 
     async function cancelSpecificReserve(reserveId) {
       const reserve = state.reserves.find((r) => r.id === reserveId);
       const product = state.products.find((p) => p.id === state.selectedProductId);
       if (!reserve || !product || !supabaseClient) return;
-      const disp = Number(product.cantidad_disponible) || 0;
-      const res = Number(product.cantidad_reservada) || 0;
-      if (res <= 0) {
-        showToast('No hay unidades reservadas para liberar', 'error');
-        return;
+
+      if (reserve.stock_descontado !== false) {
+        const disp = Number(product.cantidad_disponible) || 0;
+        const res = Number(product.cantidad_reservada) || 0;
+        if (res <= 0) {
+          showToast('No hay unidades reservadas para liberar', 'error');
+          return;
+        }
+        await updateProductInSupabase(
+          product.id,
+          {
+            cantidad_disponible: disp + 1,
+            cantidad_reservada: res - 1,
+          },
+          `Reserva de ${reserve.cliente_nombre} cancelada`
+        );
+      } else {
+        showToast(`Reserva de ${reserve.cliente_nombre} cancelada`);
       }
+
       const { error } = await supabaseClient
         .from('reservas')
         .update({ estado: 'cancelada' })
@@ -2416,14 +2444,6 @@
       if (!error) {
         state.reserves = state.reserves.filter((r) => r.id !== reserve.id);
       }
-      await updateProductInSupabase(
-        product.id,
-        {
-          cantidad_disponible: disp + 1,
-          cantidad_reservada: res - 1,
-        },
-        `Reserva de ${reserve.cliente_nombre} cancelada`
-      );
       openDetailModal(product.id);
     }
 
@@ -2467,13 +2487,31 @@
       if (!product) return;
       const disp = Number(product.cantidad_disponible) || 0;
       const res = Number(product.cantidad_reservada) || 0;
+      const oldestReserve = state.reserves.find((r) => r.producto_id === product.id);
+
+      if (oldestReserve && oldestReserve.stock_descontado === false) {
+        el.btnActionUnreserve.disabled = true;
+        if (supabaseClient) {
+          const { error: cancelErr } = await supabaseClient
+            .from('reservas')
+            .update({ estado: 'cancelada' })
+            .eq('id', oldestReserve.id);
+          if (!cancelErr) {
+            state.reserves = state.reserves.filter((r) => r.id !== oldestReserve.id);
+          }
+        }
+        el.btnActionUnreserve.disabled = false;
+        showToast('Reserva bajo pedido cancelada');
+        openDetailModal(product.id);
+        return;
+      }
+
       if (res <= 0) {
         showToast('No hay unidades reservadas para liberar', 'error');
         return;
       }
       el.btnActionUnreserve.disabled = true;
 
-      const oldestReserve = state.reserves.find((r) => r.producto_id === product.id);
       if (oldestReserve && supabaseClient) {
         const { error: cancelErr } = await supabaseClient
           .from('reservas')
