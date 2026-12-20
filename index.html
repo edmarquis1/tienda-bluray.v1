@@ -1166,12 +1166,8 @@
           </select>
         </div>
         <div>
-          <label for="rh-filter-from" class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Desde</label>
-          <input id="rh-filter-from" type="date" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
-        </div>
-        <div>
-          <label for="rh-filter-to" class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Hasta</label>
-          <input id="rh-filter-to" type="date" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+          <label for="rh-filter-date" class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Fecha</label>
+          <input id="rh-filter-date" type="date" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
         </div>
         <button id="btn-rh-clear" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-medium text-slate-700">
           Limpiar filtros
@@ -1437,8 +1433,7 @@
       reservesHistorySummary: document.getElementById('reserves-history-summary'),
       reservesHistoryTableBody: document.getElementById('reserves-history-table-body'),
       rhFilterState: document.getElementById('rh-filter-state'),
-      rhFilterFrom: document.getElementById('rh-filter-from'),
-      rhFilterTo: document.getElementById('rh-filter-to'),
+      rhFilterDate: document.getElementById('rh-filter-date'),
       btnRhClear: document.getElementById('btn-rh-clear'),
       saleSourceWrapper: document.getElementById('sale-source-wrapper'),
       saleSourceSelect: document.getElementById('sale-source-select'),
@@ -3733,14 +3728,12 @@
 
     function renderReservesHistoryTable() {
       const stateFilter = el.rhFilterState.value;
-      const fromDate = el.rhFilterFrom.value;
-      const toDate = el.rhFilterTo.value;
+      const filterDate = el.rhFilterDate.value;
 
       const filtered = allReservesHistory.filter((r) => {
         if (stateFilter !== 'all' && r.estado !== stateFilter) return false;
         const refDate = r.fecha_recojo || (r.created_at ? r.created_at.slice(0, 10) : '');
-        if (fromDate && refDate < fromDate) return false;
-        if (toDate && refDate > toDate) return false;
+        if (filterDate && refDate !== filterDate) return false;
         return true;
       });
 
@@ -3885,12 +3878,10 @@
       if (e.target === el.reservesHistoryModal) closeReservesHistoryModal();
     });
     el.rhFilterState.addEventListener('change', renderReservesHistoryTable);
-    el.rhFilterFrom.addEventListener('change', renderReservesHistoryTable);
-    el.rhFilterTo.addEventListener('change', renderReservesHistoryTable);
+    el.rhFilterDate.addEventListener('change', renderReservesHistoryTable);
     el.btnRhClear.addEventListener('click', () => {
       el.rhFilterState.value = 'all';
-      el.rhFilterFrom.value = '';
-      el.rhFilterTo.value = '';
+      el.rhFilterDate.value = '';
       renderReservesHistoryTable();
     });
     el.btnActionUnreserve.addEventListener('click', handleUnreserveAction);
