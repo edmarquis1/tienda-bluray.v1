@@ -366,6 +366,22 @@
             <input id="new-contenido" type="text" placeholder="Ej. 2 CD + 4 Postales"
               class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
+          <div>
+            <label for="new-anio" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Año de Estreno</label>
+            <input id="new-anio" type="number" min="1950" max="2099" placeholder="Ej. 2024"
+              class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="new-temporada" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Temporada</label>
+            <select id="new-temporada"
+              class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="">Sin especificar</option>
+              <option value="Invierno">Invierno</option>
+              <option value="Primavera">Primavera</option>
+              <option value="Verano">Verano</option>
+              <option value="Otoño">Otoño</option>
+            </select>
+          </div>
         </div>
 
         <div>
@@ -452,6 +468,10 @@
                 <span class="block text-xs text-slate-500">Contenido Adicional</span>
                 <span id="detail-contenido" class="font-medium text-slate-700">—</span>
               </div>
+              <div>
+                <span class="block text-xs text-slate-500">Estreno</span>
+                <span id="detail-estreno" class="font-medium text-slate-700">—</span>
+              </div>
             </div>
 
             <!-- Generador QR dinámico -->
@@ -507,6 +527,20 @@
               <div class="sm:col-span-2">
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Contenido Adicional</label>
                 <input id="edit-contenido" type="text" placeholder="Ej. 2 CD + 4 Postales" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm bg-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Año de Estreno</label>
+                <input id="edit-anio" type="number" min="1950" max="2099" placeholder="Ej. 2024" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm bg-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Temporada</label>
+                <select id="edit-temporada" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm bg-white">
+                  <option value="">Sin especificar</option>
+                  <option value="Invierno">Invierno</option>
+                  <option value="Primavera">Primavera</option>
+                  <option value="Verano">Verano</option>
+                  <option value="Otoño">Otoño</option>
+                </select>
               </div>
             </div>
             <div>
@@ -1367,6 +1401,8 @@
       newReservada: document.getElementById('new-reservada'),
       newDiscos: document.getElementById('new-discos'),
       newContenido: document.getElementById('new-contenido'),
+      newAnio: document.getElementById('new-anio'),
+      newTemporada: document.getElementById('new-temporada'),
       newImagenUrl: document.getElementById('new-imagen-url'),
       newImagenPreview: document.getElementById('new-imagen-preview'),
       btnSearchCoverNew: document.getElementById('btn-search-cover-new'),
@@ -1385,6 +1421,7 @@
       detailEnvio: document.getElementById('detail-envio'),
       detailDiscos: document.getElementById('detail-discos'),
       detailContenido: document.getElementById('detail-contenido'),
+      detailEstreno: document.getElementById('detail-estreno'),
       detailQr: document.getElementById('detail-qr'),
       detailQrCodeText: document.getElementById('detail-qr-code-text'),
       btnDownloadQr: document.getElementById('btn-download-qr'),
@@ -1397,6 +1434,8 @@
       editPrecio: document.getElementById('edit-precio'),
       editDiscos: document.getElementById('edit-discos'),
       editContenido: document.getElementById('edit-contenido'),
+      editAnio: document.getElementById('edit-anio'),
+      editTemporada: document.getElementById('edit-temporada'),
       editImagenUrl: document.getElementById('edit-imagen-url'),
       btnSearchCoverEdit: document.getElementById('btn-search-cover-edit'),
       btnSaveEdit: document.getElementById('btn-save-edit'),
@@ -2001,6 +2040,8 @@
         cantidad_reservada: Math.max(0, parseInt(el.newReservada.value, 10) || 0),
         discos_bd: Math.max(0, parseInt(el.newDiscos.value, 10) || 0),
         contenido_adicional: el.newContenido.value.trim() || null,
+        anio_estreno: parseInt(el.newAnio.value, 10) || null,
+        temporada_estreno: el.newTemporada.value || null,
         imagen_url: el.newImagenUrl.value.trim() || null,
       };
 
@@ -2057,6 +2098,9 @@
       el.detailReservada.textContent = reservada;
       el.detailDiscos.textContent = product.discos_bd ?? 1;
       el.detailContenido.textContent = product.contenido_adicional || '—';
+      el.detailEstreno.textContent = product.anio_estreno
+        ? (product.temporada_estreno ? `${product.temporada_estreno} ${product.anio_estreno}` : String(product.anio_estreno))
+        : (product.temporada_estreno || '—');
       el.detailStockBadge.textContent = badge.label;
       el.detailStockBadge.className = `inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold mt-0.5 ${badge.classes}`;
 
@@ -2078,6 +2122,8 @@
       el.editPrecio.value = product.precio_venta ?? 0;
       el.editDiscos.value = product.discos_bd ?? 1;
       el.editContenido.value = product.contenido_adicional || '';
+      el.editAnio.value = product.anio_estreno ?? '';
+      el.editTemporada.value = product.temporada_estreno ?? '';
       el.editImagenUrl.value = product.imagen_url || '';
 
       // Controles Reserva y Venta
@@ -2213,6 +2259,8 @@
           precio_venta: Number(el.editPrecio.value) || 0,
           discos_bd: Math.max(0, parseInt(el.editDiscos.value, 10) || 0),
           contenido_adicional: el.editContenido.value.trim() || null,
+          anio_estreno: parseInt(el.editAnio.value, 10) || null,
+          temporada_estreno: el.editTemporada.value || null,
           imagen_url: el.editImagenUrl.value.trim() || null,
         },
         'Datos del producto actualizados'
