@@ -201,35 +201,35 @@
       <div class="bg-white rounded-xl border border-slate-200 p-4 mb-6 shadow-sm space-y-4">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <!-- Pestañas Inventario General / Productos en Reserva / En Envío -->
-          <div class="inline-flex flex-wrap rounded-lg bg-slate-100 p-1 self-start">
+          <div class="inline-flex flex-nowrap overflow-x-auto max-w-full rounded-lg bg-slate-100 p-1 self-start">
             <button type="button" data-view-tab="general"
-              class="view-tab-btn px-4 py-2 rounded-md text-sm font-semibold bg-white text-indigo-600 shadow-sm transition">
+              class="view-tab-btn px-3 py-1.5 rounded-md text-xs sm:text-sm whitespace-nowrap shrink-0 font-semibold bg-white text-indigo-600 shadow-sm transition">
               Inventario General
             </button>
             <button type="button" data-view-tab="reservas"
-              class="view-tab-btn px-4 py-2 rounded-md text-sm font-semibold text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-2">
+              class="view-tab-btn px-3 py-1.5 rounded-md text-xs sm:text-sm whitespace-nowrap shrink-0 font-semibold text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-2">
               <span>Productos en Reserva</span>
               <span id="reserved-tab-count" class="px-1.5 py-0.5 text-xs rounded-full bg-amber-100 text-amber-800 font-bold">0</span>
             </button>
             <button type="button" data-view-tab="bajo_pedido"
-              class="view-tab-btn px-4 py-2 rounded-md text-sm font-semibold text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-2">
+              class="view-tab-btn px-3 py-1.5 rounded-md text-xs sm:text-sm whitespace-nowrap shrink-0 font-semibold text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-2">
               <span>Reservas sin stock</span>
               <span id="under-order-tab-count" class="px-1.5 py-0.5 text-xs rounded-full bg-indigo-100 text-indigo-800 font-bold">0</span>
             </button>
             <button type="button" data-view-tab="envios"
-              class="view-tab-btn px-4 py-2 rounded-md text-sm font-semibold text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-2">
+              class="view-tab-btn px-3 py-1.5 rounded-md text-xs sm:text-sm whitespace-nowrap shrink-0 font-semibold text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-2">
               <span>En Envío</span>
               <span id="shipping-tab-count" class="px-1.5 py-0.5 text-xs rounded-full bg-sky-100 text-sky-800 font-bold">0</span>
             </button>
             <button type="button" data-view-tab="envios_sin_stock"
-              class="view-tab-btn px-4 py-2 rounded-md text-sm font-semibold text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-2">
+              class="view-tab-btn px-3 py-1.5 rounded-md text-xs sm:text-sm whitespace-nowrap shrink-0 font-semibold text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-2">
               <span>Envíos sin stock</span>
               <span id="shipping-no-stock-tab-count" class="px-1.5 py-0.5 text-xs rounded-full bg-cyan-100 text-cyan-800 font-bold">0</span>
             </button>
           </div>
 
           <!-- Buscador en tiempo real -->
-          <div class="relative w-full lg:w-96">
+          <div class="relative w-full lg:w-72 xl:w-80">
             <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
             </svg>
@@ -3636,8 +3636,8 @@
       document.querySelectorAll('.view-tab-btn').forEach((b) => {
         const active = b.dataset.viewTab === state.viewTab;
         b.className = active
-          ? 'view-tab-btn px-4 py-2 rounded-md text-sm font-semibold bg-white text-indigo-600 shadow-sm transition inline-flex items-center gap-2'
-          : 'view-tab-btn px-4 py-2 rounded-md text-sm font-semibold text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-2';
+          ? 'view-tab-btn px-3 py-1.5 rounded-md text-xs sm:text-sm whitespace-nowrap shrink-0 font-semibold bg-white text-indigo-600 shadow-sm transition inline-flex items-center gap-2'
+          : 'view-tab-btn px-3 py-1.5 rounded-md text-xs sm:text-sm whitespace-nowrap shrink-0 font-semibold text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-2';
       });
     }
 
