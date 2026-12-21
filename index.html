@@ -4190,11 +4190,17 @@
         .map((s) => {
           const items = Array.isArray(s.items) ? s.items : [];
           const isPending = s.estado === 'pendiente';
-          const itemsHtml = items.map((it) => {
-            const noStockTag = isPending && it.stock_reservado === false
-              ? ` <span class="px-1 py-0.5 rounded bg-cyan-100 text-cyan-800 text-[10px] font-semibold">(Sin stock)</span>`
-              : '';
-            return `<div>• ${escapeHtml(it.nombre || it.codigo || '')}${noStockTag}</div>`;
+          const itemsHtml = items.map((it, idx) => {
+            const noStockTag = isPending && it.producto_id && it.stock_reservado === false
+              ? ` <span class="px-1 py-0.5 rounded bg-cyan-100 text-cyan-800 text-[10px] font-semibold">(Sin stock)</span>
+                 <button type="button" data-mark-ready-ship-item="${s.id}:${idx}"
+                   class="px-1.5 py-0.5 rounded bg-sky-600 hover:bg-sky-700 text-white text-[10px] font-semibold transition">
+                   Marcar listo
+                 </button>`
+              : (isPending && it.stock_reservado === false
+                ? ` <span class="px-1 py-0.5 rounded bg-cyan-100 text-cyan-800 text-[10px] font-semibold">(Sin stock)</span>`
+                : '');
+            return `<div class="flex flex-wrap items-center gap-1 py-0.5">• ${escapeHtml(it.nombre || it.codigo || '')}${noStockTag}</div>`;
           }).join('');
           const badgeCls = isPending
             ? 'bg-amber-100 text-amber-800 border-amber-200'
@@ -4380,7 +4386,57 @@
     });
     el.shipmentForm.addEventListener('submit', handleShipmentSubmit);
     el.shipFilterState.addEventListener('change', renderShipmentsTable);
-    el.shipmentsTableBody.addEventListener('click', (e) => {
+    async function markShipmentItemReady(shipId, itemIndex) {
+      const ship = shipmentsList.find((s) => String(s.id) === String(shipId));
+      if (!ship || !supabaseClient || ship.estado !== 'pendiente') return;
+      const items = Array.isArray(ship.items) ? ship.items.map((x) => ({ ...x })) : [];
+      const targetItem = items[itemIndex];
+      if (!targetItem || !targetItem.producto_id || targetItem.stock_reservado !== false) return;
+
+      const prod = state.products.find((p) => p.id === targetItem.producto_id);
+      if (prod) {
+        const disp = Number(prod.cantidad_disponible) || 0;
+        const shipQty = Number(prod.cantidad_envio) || 0;
+        const patch = disp > 0
+          ? { cantidad_disponible: disp - 1, cantidad_envio: shipQty + 1 }
+          : { cantidad_envio: shipQty + 1 };
+        const ok = await updateProductInSupabase(prod.id, patch);
+        if (!ok) return;
+      }
+
+      targetItem.stock_reservado = true;
+      const { error } = await supabaseClient
+        .from('envios')
+        .update({ items })
+        .eq('id', ship.id);
+
+      if (error) {
+        showToast('Error al actualizar envío: ' + error.message, 'error');
+        return;
+      }
+
+      ship.items = items;
+      const pendingIdx = state.pendingShipments.findIndex((s) => String(s.id) === String(ship.id));
+      if (pendingIdx !== -1) state.pendingShipments[pendingIdx].items = items;
+
+      renderShipmentsTable();
+      renderAll();
+      showToast('Ítem de envío marcado como listo');
+    }
+
+    el.shipmentsTableBody.addEventListener('click', async (e) => {
+      const readyBtn = e.target.closest('[data-mark-ready-ship-item]');
+      if (readyBtn) {
+        if (readyBtn.disabled) return;
+        readyBtn.disabled = true;
+        const [shipId, idxStr] = readyBtn.dataset.markReadyShipItem.split(':');
+        try {
+          await markShipmentItemReady(shipId, Number(idxStr));
+        } finally {
+          readyBtn.disabled = false;
+        }
+        return;
+      }
       const sentBtn = e.target.closest('[data-mark-sent]');
       if (sentBtn) {
         markShipmentSent(sentBtn.dataset.markSent);
