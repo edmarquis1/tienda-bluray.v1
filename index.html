@@ -128,7 +128,7 @@
 
           <button id="btn-open-reserves-history" type="button"
             class="whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hover:bg-amber-50 text-amber-800 border border-amber-300 text-sm font-medium transition">
-            <span>📅 Historial Reservas</span>
+            <span>📅 Reservas</span>
           </button>
 
           <button id="btn-open-shipments" type="button"
@@ -1178,7 +1178,7 @@
       <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
         <div class="flex items-center gap-3">
           <div>
-            <h2 class="text-lg font-bold text-slate-900">Historial de Reservas</h2>
+            <h2 class="text-lg font-bold text-slate-900">Reservas</h2>
             <p id="reserves-history-summary" class="text-xs text-slate-500">Cargando reservas...</p>
           </div>
           <button id="btn-open-new-reserve" type="button"
@@ -3845,6 +3845,14 @@
               return `<span class="inline-flex px-1.5 py-0.5 rounded-full border text-[10px] font-semibold capitalize ${badgeClass}">${escapeHtml(st)}</span>`;
             }).join(' ');
 
+        const activeIds = items.filter((r) => r.estado === 'activa').map((r) => r.id);
+        const deliverAllBtn = activeIds.length > 0
+          ? `<button type="button" data-deliver-group-ids="${activeIds.join(',')}"
+               class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition">
+               Entregar todo
+             </button>`
+          : '';
+
         return `
           <tr class="hover:bg-slate-50 align-top">
             <td class="py-2.5 pr-3">
@@ -3860,7 +3868,7 @@
               <div class="text-slate-500">Saldo: ${formatCurrency(saldo)}</div>
             </td>
             <td class="py-2.5 pl-3">
-              <div class="flex flex-wrap items-center gap-1">${statesHtml}</div>
+              <div class="flex flex-wrap items-center gap-1">${statesHtml} ${deliverAllBtn}</div>
             </td>
           </tr>
         `;
@@ -3909,7 +3917,81 @@
       renderAll();
     }
 
+    async function deliverReserveGroup(reserveIds) {
+      if (!supabaseClient || !reserveIds || reserveIds.length === 0) return;
+      const targets = reserveIds
+        .map((id) => allReservesHistory.find((r) => String(r.id) === String(id)) || state.reserves.find((r) => String(r.id) === String(id)))
+        .filter((r) => r && r.estado === 'activa');
+      if (targets.length === 0) return;
+
+      const clientName = targets[0].cliente_nombre || 'Cliente';
+      const totalSaldo = targets.reduce((acc, r) => acc + (Number(r.saldo_pendiente) || 0), 0);
+      const ok = window.confirm(
+        `¿Entregar ${targets.length} reserva(s) de "${clientName}"?\nSaldo pendiente total a cobrar: ${formatCurrency(totalSaldo)}`
+      );
+      if (!ok) return;
+
+      let metodoPago = 'Efectivo';
+      if (totalSaldo > 0) {
+        const isQr = window.confirm('¿El pago del saldo es por QR?\n\nAceptar = QR\nCancelar = Efectivo');
+        metodoPago = isQr ? 'QR' : 'Efectivo';
+      }
+
+      let deliveredCount = 0;
+      for (const r of targets) {
+        const { error } = await supabaseClient
+          .from('reservas')
+          .update({ estado: 'completada' })
+          .eq('id', r.id);
+        if (error) {
+          showToast(`Error al entregar reserva ${r.codigo || ''}: ${error.message}`, 'error');
+          continue;
+        }
+
+        r.estado = 'completada';
+        state.reserves = state.reserves.filter((sr) => sr.id !== r.id);
+        const inHist = allReservesHistory.find((hr) => hr.id === r.id);
+        if (inHist) inHist.estado = 'completada';
+
+        const product = state.products.find((p) => p.id === r.producto_id);
+        if (r.stock_descontado !== false && product) {
+          const res = Number(product.cantidad_reservada) || 0;
+          await updateProductInSupabase(product.id, { cantidad_reservada: Math.max(0, res - 1) });
+        }
+
+        const saldo = Number(r.saldo_pendiente) || 0;
+        if (saldo > 0 && product) {
+          await recordSalesInSupabase([{
+            product,
+            qty: 1,
+            origen: 'reservada',
+            customPrice: saldo,
+            metodo_pago: metodoPago,
+          }]);
+        }
+        deliveredCount += 1;
+      }
+
+      renderReservesHistoryTable();
+      renderAll();
+      if (deliveredCount > 0) {
+        showToast(`${deliveredCount} reserva(s) de ${clientName} entregada(s)`);
+      }
+    }
+
     el.reservesHistoryTableBody.addEventListener('click', async (e) => {
+      const deliverGroupBtn = e.target.closest('[data-deliver-group-ids]');
+      if (deliverGroupBtn) {
+        if (deliverGroupBtn.disabled) return;
+        deliverGroupBtn.disabled = true;
+        const ids = deliverGroupBtn.dataset.deliverGroupIds.split(',').filter(Boolean);
+        try {
+          await deliverReserveGroup(ids);
+        } finally {
+          deliverGroupBtn.disabled = false;
+        }
+        return;
+      }
       const readyBtn = e.target.closest('[data-mark-ready-reserve]');
       if (!readyBtn || readyBtn.disabled) return;
       readyBtn.disabled = true;
