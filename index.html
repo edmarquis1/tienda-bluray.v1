@@ -992,7 +992,7 @@
           <div class="flex items-center justify-between gap-2">
             <select id="ship-filter-state" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold">
               <option value="all">Todos los estados</option>
-              <option value="pendiente">Pendiente</option>
+              <option value="pendiente" selected>Pendiente</option>
               <option value="enviado">Enviado</option>
             </select>
           </div>
@@ -1081,7 +1081,7 @@
           <div class="flex items-center justify-between gap-2">
             <select id="ship-peru-filter-state" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold">
               <option value="all">Todos los estados</option>
-              <option value="pendiente">Pendiente</option>
+              <option value="pendiente" selected>Pendiente</option>
               <option value="enviado">Enviado</option>
             </select>
           </div>
@@ -1287,7 +1287,7 @@
           <label for="rh-filter-state" class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Estado</label>
           <select id="rh-filter-state" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">
             <option value="all">Todos</option>
-            <option value="activa">Activa</option>
+            <option value="activa" selected>Activa</option>
             <option value="completada">Completada</option>
             <option value="vencida">Vencida</option>
             <option value="cancelada">Cancelada</option>
@@ -4021,6 +4021,7 @@
       }
 
       allReservesHistory = data || [];
+      el.rhFilterState.value = 'activa';
       renderReservesHistoryTable();
     }
 
@@ -4507,6 +4508,7 @@
       }
 
       shipmentsList = data || [];
+      el.shipFilterState.value = 'pendiente';
       renderShipmentsTable();
     }
 
@@ -4866,6 +4868,7 @@
       }
 
       shipmentsPeruList = data || [];
+      el.shipPeruFilterState.value = 'pendiente';
       renderShipmentsPeruTable();
     }
 
