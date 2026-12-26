@@ -15,7 +15,7 @@
       #auth-view, #app-view, #detail-modal, #pos-modal, #history-modal,
       #reserves-history-modal, #create-modal, #reserve-modal,
       #confirm-delete-modal, #toast-container,
-      #shipments-modal, #quote-modal,
+      #shipments-modal, #shipments-peru-modal, #quote-modal,
       #qr-print-header, #qr-print-controls {
         display: none !important;
       }
@@ -134,6 +134,11 @@
           <button id="btn-open-shipments" type="button"
             class="whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hover:bg-sky-50 text-sky-800 border border-sky-300 text-sm font-medium transition">
             <span>🚚 Envíos</span>
+          </button>
+
+          <button id="btn-open-shipments-peru" type="button"
+            class="whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hover:bg-rose-50 text-rose-800 border border-rose-300 text-sm font-medium transition">
+            <span>🇵🇪 Envíos Perú</span>
           </button>
 
           <button id="btn-open-quote" type="button"
@@ -1010,6 +1015,95 @@
     </div>
   </div>
 
+  <!-- MODAL ENVÍOS PERÚ (SHALOM) -->
+  <div id="shipments-peru-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-none sm:rounded-2xl shadow-2xl border border-slate-200 max-w-6xl w-full max-h-screen sm:max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">🇵🇪 Envíos Perú (Shalom)</h2>
+          <p id="shipments-peru-summary" class="text-xs text-slate-500">Cargando envíos...</p>
+        </div>
+        <button id="btn-close-shipments-peru" type="button" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center text-xl leading-none">&times;</button>
+      </div>
+
+      <div class="flex-1 overflow-auto p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <form id="shipment-peru-form" class="lg:col-span-5 bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3 h-fit">
+          <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wide">Registrar Envío Perú (Shalom)</h3>
+          <div>
+            <label for="ship-peru-client" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Nombre completo *</label>
+            <input id="ship-peru-client" type="text" required placeholder="Nombre completo del destinatario"
+              class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="ship-peru-dni" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">DNI *</label>
+              <input id="ship-peru-dni" type="text" required placeholder="Ej. 12345678"
+                class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+            </div>
+            <div>
+              <label for="ship-peru-tel" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Teléfono *</label>
+              <input id="ship-peru-tel" type="tel" required placeholder="Ej. 987654321"
+                class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+            </div>
+          </div>
+          <div>
+            <label for="ship-peru-sucursal" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Ubicación / Sucursal Shalom *</label>
+            <input id="ship-peru-sucursal" type="text" required placeholder="Ej. Lima - Agencia Miraflores"
+              class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+          </div>
+          <div>
+            <label for="ship-peru-note" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Nota (opcional)</label>
+            <input id="ship-peru-note" type="text" placeholder="Observación..."
+              class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-lg p-2.5 space-y-2">
+            <label for="ship-peru-item-search" class="block text-[11px] font-semibold text-slate-600 uppercase">Productos / Títulos *</label>
+            <div class="flex gap-1.5">
+              <input id="ship-peru-item-search" list="ship-peru-products-datalist" type="text" placeholder="Buscar o escribir título..."
+                class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs" />
+              <datalist id="ship-peru-products-datalist"></datalist>
+              <button id="btn-ship-peru-add-item" type="button"
+                class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold shrink-0">
+                Agregar
+              </button>
+            </div>
+            <div id="ship-peru-items-list" class="space-y-1 max-h-28 overflow-y-auto"></div>
+          </div>
+
+          <button id="btn-ship-peru-submit" type="submit"
+            class="w-full py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-sm transition">
+            Guardar Envío Perú (Pendiente)
+          </button>
+        </form>
+
+        <div class="lg:col-span-7 flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <select id="ship-peru-filter-state" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold">
+              <option value="all">Todos los estados</option>
+              <option value="pendiente">Pendiente</option>
+              <option value="enviado">Enviado</option>
+            </select>
+          </div>
+          <div class="flex-1 overflow-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
+                <tr>
+                  <th class="py-2 px-3">Destinatario</th>
+                  <th class="py-2 px-3">Sucursal Shalom</th>
+                  <th class="py-2 px-3">Ítems</th>
+                  <th class="py-2 px-3">Estado</th>
+                  <th class="py-2 px-3 text-center">Acción</th>
+                </tr>
+              </thead>
+              <tbody id="shipments-peru-table-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL COTIZAR -->
   <div id="quote-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-0 sm:p-4">
     <div class="bg-white rounded-none sm:rounded-2xl shadow-2xl border border-slate-200 max-w-3xl w-full max-h-screen sm:max-h-[92vh] flex flex-col overflow-hidden">
@@ -1262,6 +1356,7 @@
       products: [],
       reserves: [],
       pendingShipments: [],
+      pendingShipmentsPeru: [],
       reserveCart: [],
       salesHistory: [],
       cashMovements: [],
@@ -1343,6 +1438,24 @@
       btnShipSubmit: document.getElementById('btn-ship-submit'),
       shipFilterState: document.getElementById('ship-filter-state'),
       shipmentsTableBody: document.getElementById('shipments-table-body'),
+
+      btnOpenShipmentsPeru: document.getElementById('btn-open-shipments-peru'),
+      shipmentsPeruModal: document.getElementById('shipments-peru-modal'),
+      btnCloseShipmentsPeru: document.getElementById('btn-close-shipments-peru'),
+      shipmentsPeruSummary: document.getElementById('shipments-peru-summary'),
+      shipmentPeruForm: document.getElementById('shipment-peru-form'),
+      shipPeruClient: document.getElementById('ship-peru-client'),
+      shipPeruDni: document.getElementById('ship-peru-dni'),
+      shipPeruTel: document.getElementById('ship-peru-tel'),
+      shipPeruSucursal: document.getElementById('ship-peru-sucursal'),
+      shipPeruNote: document.getElementById('ship-peru-note'),
+      shipPeruItemSearch: document.getElementById('ship-peru-item-search'),
+      shipPeruProductsDatalist: document.getElementById('ship-peru-products-datalist'),
+      btnShipPeruAddItem: document.getElementById('btn-ship-peru-add-item'),
+      shipPeruItemsList: document.getElementById('ship-peru-items-list'),
+      btnShipPeruSubmit: document.getElementById('btn-ship-peru-submit'),
+      shipPeruFilterState: document.getElementById('ship-peru-filter-state'),
+      shipmentsPeruTableBody: document.getElementById('shipments-peru-table-body'),
 
       btnOpenQuote: document.getElementById('btn-open-quote'),
       quoteModal: document.getElementById('quote-modal'),
@@ -1645,6 +1758,7 @@
       state.products = data || [];
       await loadReservesAndExpire();
       await loadPendingShipments();
+      await loadPendingShipmentsPeru();
       renderAll();
     }
 
@@ -1655,6 +1769,15 @@
         .select('*')
         .eq('estado', 'pendiente');
       state.pendingShipments = error ? [] : (data || []);
+    }
+
+    async function loadPendingShipmentsPeru() {
+      if (!supabaseClient || !state.session) return;
+      const { data, error } = await supabaseClient
+        .from('envios_peru')
+        .select('*')
+        .eq('estado', 'pendiente');
+      state.pendingShipmentsPeru = error ? [] : (data || []);
     }
 
     async function loadReservesAndExpire() {
@@ -1752,7 +1875,10 @@
         if (state.viewTab === 'reservas' && (Number(p.cantidad_reservada) || 0) <= 0) return false;
         if (state.viewTab === 'bajo_pedido' && !state.reserves.some((r) => r.producto_id === p.id && r.stock_descontado === false)) return false;
         if (state.viewTab === 'envios' && (Number(p.cantidad_envio) || 0) <= 0) return false;
-        if (state.viewTab === 'envios_sin_stock' && !state.pendingShipments.some((s) => Array.isArray(s.items) && s.items.some((it) => it.producto_id === p.id && it.stock_reservado === false))) return false;
+        if (state.viewTab === 'envios_sin_stock' &&
+          !state.pendingShipments.some((s) => Array.isArray(s.items) && s.items.some((it) => it.producto_id === p.id && it.stock_reservado === false)) &&
+          !state.pendingShipmentsPeru.some((s) => Array.isArray(s.items) && s.items.some((it) => it.producto_id === p.id && it.stock_reservado === false))
+        ) return false;
         if (state.onlyOutOfStock && (Number(p.cantidad_disponible) || 0) > 0) return false;
         if (state.category !== 'Todos' && p.categoria !== state.category) return false;
         if (q) {
@@ -1811,13 +1937,18 @@
       const underOrderTitles = new Set(
         state.reserves.filter((r) => r.stock_descontado === false).map((r) => r.producto_id)
       ).size;
-      const shippingNoStockTitles = new Set(
-        state.pendingShipments.flatMap((s) =>
+      const shippingNoStockTitles = new Set([
+        ...state.pendingShipments.flatMap((s) =>
           (Array.isArray(s.items) ? s.items : [])
             .filter((it) => it.producto_id && it.stock_reservado === false)
             .map((it) => it.producto_id)
-        )
-      ).size;
+        ),
+        ...state.pendingShipmentsPeru.flatMap((s) =>
+          (Array.isArray(s.items) ? s.items : [])
+            .filter((it) => it.producto_id && it.stock_reservado === false)
+            .map((it) => it.producto_id)
+        ),
+      ]).size;
       el.statTotalTitles.textContent = state.products.length;
       el.statTotalAvailable.textContent = avail;
       el.statTotalReserved.textContent = res;
@@ -1868,7 +1999,7 @@
             const disp = Number(p.cantidad_disponible) || 0;
             const res = Number(p.cantidad_reservada) || 0;
             const underOrderCount = state.reserves.filter((r) => r.producto_id === p.id && r.stock_descontado === false).length;
-            const shipNoStockCount = state.pendingShipments.reduce((acc, s) => {
+            const shipNoStockCount = [...state.pendingShipments, ...state.pendingShipmentsPeru].reduce((acc, s) => {
               const items = Array.isArray(s.items) ? s.items : [];
               return acc + items.filter((it) => it.producto_id === p.id && it.stock_reservado === false).length;
             }, 0);
@@ -1918,7 +2049,7 @@
           const badge = getStockBadge(p.cantidad_disponible);
           const reserved = Number(p.cantidad_reservada) || 0;
           const underOrderCount = state.reserves.filter((r) => r.producto_id === p.id && r.stock_descontado === false).length;
-          const shipNoStockCount = state.pendingShipments.reduce((acc, s) => {
+          const shipNoStockCount = [...state.pendingShipments, ...state.pendingShipmentsPeru].reduce((acc, s) => {
             const items = Array.isArray(s.items) ? s.items : [];
             return acc + items.filter((it) => it.producto_id === p.id && it.stock_reservado === false).length;
           }, 0);
@@ -2695,6 +2826,41 @@
             if (typeof shipmentsList !== 'undefined') {
               const sIdx = shipmentsList.findIndex((s) => s.id === ship.id);
               if (sIdx !== -1) shipmentsList[sIdx].items = nextItems;
+            }
+          }
+        }
+      }
+
+      // 1b. Envíos Perú sin stock (state.pendingShipmentsPeru)
+      for (const ship of state.pendingShipmentsPeru) {
+        if (avail <= 0) break;
+        if (ship.estado !== 'pendiente' || !Array.isArray(ship.items)) continue;
+        let changed = false;
+        const nextItems = ship.items.map((it) => ({ ...it }));
+        for (let i = 0; i < nextItems.length; i++) {
+          if (avail <= 0) break;
+          const it = nextItems[i];
+          if (it.producto_id === productId && it.stock_reservado === false) {
+            const ok = await updateProductInSupabase(productId, {
+              cantidad_disponible: avail - 1,
+              cantidad_envio: currentEnvio + 1,
+            });
+            if (ok) {
+              avail -= 1;
+              currentEnvio += 1;
+              assignedShip += 1;
+              it.stock_reservado = true;
+              changed = true;
+            }
+          }
+        }
+        if (changed) {
+          const { error } = await supabaseClient.from('envios_peru').update({ items: nextItems }).eq('id', ship.id);
+          if (!error) {
+            ship.items = nextItems;
+            if (typeof shipmentsPeruList !== 'undefined') {
+              const sIdx = shipmentsPeruList.findIndex((s) => s.id === ship.id);
+              if (sIdx !== -1) shipmentsPeruList[sIdx].items = nextItems;
             }
           }
         }
@@ -4248,6 +4414,8 @@
         closeQrPrintModal();
       } else if (!el.shipmentsModal.classList.contains('hidden')) {
         closeShipmentsModal();
+      } else if (!el.shipmentsPeruModal.classList.contains('hidden')) {
+        closeShipmentsPeruModal();
       } else if (!el.quoteModal.classList.contains('hidden')) {
         closeQuoteModal();
       } else if (!el.detailModal.classList.contains('hidden')) {
@@ -4614,6 +4782,358 @@
       }
       const delBtn = e.target.closest('[data-delete-ship]');
       if (delBtn) deleteShipment(delBtn.dataset.deleteShip);
+    });
+
+    // =========================================================================
+    // MÓDULO ENVÍOS PERÚ (public.envios_peru)
+    // =========================================================================
+    let shipmentsPeruList = [];
+    let shipPeruDraftItems = [];
+
+    function populateShipPeruDatalist() {
+      el.shipPeruProductsDatalist.innerHTML = state.products
+        .map((p) => {
+          const disp = Number(p.cantidad_disponible) || 0;
+          const suffix = disp <= 0 ? ' (Sin stock)' : '';
+          return `<option value="${escapeHtml(p.codigo)} — ${escapeHtml(p.nombre)}${suffix}"></option>`;
+        })
+        .join('');
+    }
+
+    function renderShipPeruDraftItems() {
+      if (shipPeruDraftItems.length === 0) {
+        el.shipPeruItemsList.innerHTML = '<p class="text-[11px] text-slate-400 text-center py-1">Agrega al menos un título</p>';
+        return;
+      }
+      el.shipPeruItemsList.innerHTML = shipPeruDraftItems
+        .map((it, idx) => `
+          <div class="flex items-center justify-between gap-2 bg-slate-50 px-2 py-1 rounded border border-slate-200 text-xs">
+            <span class="truncate font-medium text-slate-800">${it.codigo ? `<strong class="font-mono text-indigo-600">${escapeHtml(it.codigo)}</strong> · ` : ''}${escapeHtml(it.nombre)}</span>
+            <button type="button" data-rem-ship-peru-item="${idx}" class="text-red-500 hover:text-red-700 font-bold px-1">&times;</button>
+          </div>
+        `)
+        .join('');
+    }
+
+    function addShipPeruDraftItem() {
+      const raw = el.shipPeruItemSearch.value.trim();
+      if (!raw) return;
+      const clean = raw.replace(/\s*\(Sin stock\)\s*$/i, '').trim();
+      const codePart = clean.split('—')[0].trim().toLowerCase();
+      const qLower = clean.toLowerCase();
+
+      const product = state.products.find(
+        (p) => (p.codigo || '').toLowerCase() === codePart || (p.nombre || '').toLowerCase() === qLower
+      );
+
+      if (product) {
+        shipPeruDraftItems.push({
+          producto_id: product.id,
+          codigo: product.codigo,
+          nombre: product.nombre,
+          stock_reservado: false,
+        });
+      } else {
+        shipPeruDraftItems.push({
+          producto_id: null,
+          codigo: '',
+          nombre: clean,
+          stock_reservado: false,
+        });
+      }
+      el.shipPeruItemSearch.value = '';
+      renderShipPeruDraftItems();
+    }
+
+    async function openShipmentsPeruModal() {
+      if (!supabaseClient || !state.session) return;
+      el.shipmentsPeruModal.classList.remove('hidden');
+      populateShipPeruDatalist();
+      renderShipPeruDraftItems();
+      el.shipmentsPeruSummary.textContent = 'Cargando envíos...';
+      el.shipmentsPeruTableBody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-xs text-slate-400">Cargando...</td></tr>';
+
+      const { data, error } = await supabaseClient
+        .from('envios_peru')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(200);
+
+      if (error) {
+        el.shipmentsPeruSummary.textContent = 'Error al cargar envíos Perú: ' + error.message;
+        el.shipmentsPeruTableBody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-xs text-red-500">No se pudieron cargar los envíos</td></tr>';
+        return;
+      }
+
+      shipmentsPeruList = data || [];
+      renderShipmentsPeruTable();
+    }
+
+    function closeShipmentsPeruModal() {
+      el.shipmentsPeruModal.classList.add('hidden');
+    }
+
+    function renderShipmentsPeruTable() {
+      const filter = el.shipPeruFilterState.value;
+      const filtered = filter === 'all' ? shipmentsPeruList : shipmentsPeruList.filter((s) => s.estado === filter);
+      el.shipmentsPeruSummary.textContent = `Mostrando ${filtered.length} de ${shipmentsPeruList.length} envíos`;
+
+      if (filtered.length === 0) {
+        el.shipmentsPeruTableBody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-xs text-slate-400">Sin envíos registrados</td></tr>';
+        return;
+      }
+
+      el.shipmentsPeruTableBody.innerHTML = filtered
+        .map((s) => {
+          const items = Array.isArray(s.items) ? s.items : [];
+          const isPending = s.estado === 'pendiente';
+          const itemsHtml = items.map((it, idx) => {
+            const noStockTag = isPending && it.producto_id && it.stock_reservado === false
+              ? ` <span class="px-1 py-0.5 rounded bg-cyan-100 text-cyan-800 text-[10px] font-semibold">(Sin stock)</span>
+                 <button type="button" data-mark-ready-ship-peru-item="${s.id}:${idx}"
+                   class="px-1.5 py-0.5 rounded bg-sky-600 hover:bg-sky-700 text-white text-[10px] font-semibold transition">
+                   Marcar listo
+                 </button>`
+              : (isPending && it.stock_reservado === false
+                ? ` <span class="px-1 py-0.5 rounded bg-cyan-100 text-cyan-800 text-[10px] font-semibold">(Sin stock)</span>`
+                : '');
+            return `<div class="flex flex-wrap items-center gap-1 py-0.5">• ${escapeHtml(it.nombre || it.codigo || '')}${noStockTag}</div>`;
+          }).join('');
+          const badgeCls = isPending
+            ? 'bg-amber-100 text-amber-800 border-amber-200'
+            : 'bg-emerald-100 text-emerald-800 border-emerald-200';
+          return `
+            <tr class="hover:bg-slate-50 align-top">
+              <td class="py-2.5 px-3">
+                <div class="font-semibold text-slate-800">${escapeHtml(s.cliente_nombre || '—')}</div>
+                <div class="text-[11px] text-slate-500">DNI: ${escapeHtml(s.dni || '—')} · Tel: ${escapeHtml(s.telefono || '—')}</div>
+                ${s.nota ? `<div class="text-[11px] italic text-slate-400">${escapeHtml(s.nota)}</div>` : ''}
+              </td>
+              <td class="py-2.5 px-3 text-xs font-medium text-slate-700">${escapeHtml(s.sucursal_shalom || '—')}</td>
+              <td class="py-2.5 px-3 text-[11px] text-slate-700">${itemsHtml || '—'}</td>
+              <td class="py-2.5 px-3">
+                <span class="inline-flex px-2 py-0.5 rounded-full border text-[11px] font-semibold capitalize ${badgeCls}">
+                  ${escapeHtml(s.estado || 'pendiente')}
+                </span>
+              </td>
+              <td class="py-2.5 px-3 text-center whitespace-nowrap space-x-1">
+                ${isPending ? `<button type="button" data-mark-sent-peru="${s.id}" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold">Enviado</button>` : ''}
+                <button type="button" data-delete-ship-peru="${s.id}" class="px-2 py-1 rounded bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[11px] font-semibold">Eliminar</button>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+    }
+
+    async function handleShipmentPeruSubmit(e) {
+      e.preventDefault();
+      if (!supabaseClient || !state.session) return;
+      if (shipPeruDraftItems.length === 0) {
+        showToast('Agrega al menos un producto o título al envío', 'error');
+        return;
+      }
+
+      el.btnShipPeruSubmit.disabled = true;
+      const itemsToSave = [];
+      for (const it of shipPeruDraftItems) {
+        if (it.producto_id) {
+          const prod = state.products.find((p) => p.id === it.producto_id);
+          const disp = Number(prod?.cantidad_disponible) || 0;
+          const shipQty = Number(prod?.cantidad_envio) || 0;
+          if (prod && disp > 0) {
+            const ok = await updateProductInSupabase(prod.id, {
+              cantidad_disponible: disp - 1,
+              cantidad_envio: shipQty + 1,
+            });
+            if (ok) {
+              itemsToSave.push({ ...it, stock_reservado: true });
+            } else {
+              showToast(`No se pudo apartar stock de ${prod.codigo}`, 'error');
+              itemsToSave.push({ ...it, stock_reservado: false });
+            }
+          } else {
+            itemsToSave.push({ ...it, stock_reservado: false });
+          }
+        } else {
+          itemsToSave.push({ ...it, stock_reservado: false });
+        }
+      }
+
+      const { data, error } = await supabaseClient
+        .from('envios_peru')
+        .insert([{
+          cliente_nombre: el.shipPeruClient.value.trim(),
+          dni: el.shipPeruDni.value.trim(),
+          telefono: el.shipPeruTel.value.trim(),
+          sucursal_shalom: el.shipPeruSucursal.value.trim(),
+          nota: el.shipPeruNote.value.trim() || null,
+          items: itemsToSave,
+          estado: 'pendiente',
+          vendedor: getCurrentSellerName(),
+        }])
+        .select()
+        .single();
+
+      el.btnShipPeruSubmit.disabled = false;
+      if (error) {
+        showToast('Error al guardar envío Perú: ' + error.message, 'error');
+        return;
+      }
+
+      if (data) {
+        shipmentsPeruList.unshift(data);
+        state.pendingShipmentsPeru.unshift(data);
+      }
+      shipPeruDraftItems = [];
+      el.shipmentPeruForm.reset();
+      renderShipPeruDraftItems();
+      renderShipmentsPeruTable();
+      renderAll();
+      showToast('Envío Perú registrado como pendiente');
+    }
+
+    async function markShipmentPeruItemReady(shipId, itemIndex) {
+      const ship = shipmentsPeruList.find((s) => String(s.id) === String(shipId));
+      if (!ship || !supabaseClient || ship.estado !== 'pendiente') return;
+      const items = Array.isArray(ship.items) ? ship.items.map((x) => ({ ...x })) : [];
+      const targetItem = items[itemIndex];
+      if (!targetItem || !targetItem.producto_id || targetItem.stock_reservado !== false) return;
+
+      const prod = state.products.find((p) => p.id === targetItem.producto_id);
+      if (prod) {
+        const disp = Number(prod.cantidad_disponible) || 0;
+        const shipQty = Number(prod.cantidad_envio) || 0;
+        const patch = disp > 0
+          ? { cantidad_disponible: disp - 1, cantidad_envio: shipQty + 1 }
+          : { cantidad_envio: shipQty + 1 };
+        const ok = await updateProductInSupabase(prod.id, patch);
+        if (!ok) return;
+      }
+
+      targetItem.stock_reservado = true;
+      const { error } = await supabaseClient
+        .from('envios_peru')
+        .update({ items })
+        .eq('id', ship.id);
+
+      if (error) {
+        showToast('Error al actualizar envío Perú: ' + error.message, 'error');
+        return;
+      }
+
+      ship.items = items;
+      const pendingIdx = state.pendingShipmentsPeru.findIndex((s) => String(s.id) === String(ship.id));
+      if (pendingIdx !== -1) state.pendingShipmentsPeru[pendingIdx].items = items;
+
+      renderShipmentsPeruTable();
+      renderAll();
+      showToast('Ítem de envío Perú marcado como listo');
+    }
+
+    async function markShipmentPeruSent(shipId) {
+      const ship = shipmentsPeruList.find((s) => String(s.id) === String(shipId));
+      if (!ship || !supabaseClient || ship.estado !== 'pendiente') return;
+
+      const items = Array.isArray(ship.items) ? ship.items : [];
+      for (const it of items) {
+        if (it.producto_id && it.stock_reservado) {
+          const prod = state.products.find((p) => p.id === it.producto_id);
+          if (prod) {
+            const shipQty = Number(prod.cantidad_envio) || 0;
+            await updateProductInSupabase(prod.id, {
+              cantidad_envio: Math.max(0, shipQty - 1),
+            });
+          }
+        }
+      }
+
+      const { error } = await supabaseClient.from('envios_peru').update({ estado: 'enviado' }).eq('id', ship.id);
+      if (error) {
+        showToast('Error al actualizar envío Perú: ' + error.message, 'error');
+        return;
+      }
+      ship.estado = 'enviado';
+      state.pendingShipmentsPeru = state.pendingShipmentsPeru.filter((s) => s.id !== ship.id);
+      renderShipmentsPeruTable();
+      renderAll();
+      showToast('Envío Perú marcado como enviado');
+    }
+
+    async function deleteShipmentPeru(shipId) {
+      const ship = shipmentsPeruList.find((s) => String(s.id) === String(shipId));
+      if (!ship || !supabaseClient) return;
+      if (!window.confirm(`¿Eliminar el envío Perú de ${ship.cliente_nombre}?`)) return;
+
+      if (ship.estado === 'pendiente') {
+        const items = Array.isArray(ship.items) ? ship.items : [];
+        for (const it of items) {
+          if (it.producto_id && it.stock_reservado) {
+            const prod = state.products.find((p) => p.id === it.producto_id);
+            if (prod) {
+              const disp = Number(prod.cantidad_disponible) || 0;
+              const shipQty = Number(prod.cantidad_envio) || 0;
+              await updateProductInSupabase(prod.id, {
+                cantidad_disponible: disp + 1,
+                cantidad_envio: Math.max(0, shipQty - 1),
+              });
+            }
+          }
+        }
+      }
+
+      const { error } = await supabaseClient.from('envios_peru').delete().eq('id', ship.id);
+      if (error) {
+        showToast('Error al eliminar envío Perú: ' + error.message, 'error');
+        return;
+      }
+      shipmentsPeruList = shipmentsPeruList.filter((s) => s.id !== ship.id);
+      state.pendingShipmentsPeru = state.pendingShipmentsPeru.filter((s) => s.id !== ship.id);
+      renderShipmentsPeruTable();
+      renderAll();
+      showToast('Envío Perú eliminado');
+    }
+
+    el.btnOpenShipmentsPeru.addEventListener('click', openShipmentsPeruModal);
+    el.btnCloseShipmentsPeru.addEventListener('click', closeShipmentsPeruModal);
+    el.shipmentsPeruModal.addEventListener('click', (e) => {
+      if (e.target === el.shipmentsPeruModal) closeShipmentsPeruModal();
+    });
+    el.btnShipPeruAddItem.addEventListener('click', addShipPeruDraftItem);
+    el.shipPeruItemSearch.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addShipPeruDraftItem();
+      }
+    });
+    el.shipPeruItemsList.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-rem-ship-peru-item]');
+      if (!btn) return;
+      shipPeruDraftItems.splice(Number(btn.dataset.remShipPeruItem), 1);
+      renderShipPeruDraftItems();
+    });
+    el.shipmentPeruForm.addEventListener('submit', handleShipmentPeruSubmit);
+    el.shipPeruFilterState.addEventListener('change', renderShipmentsPeruTable);
+    el.shipmentsPeruTableBody.addEventListener('click', async (e) => {
+      const readyBtn = e.target.closest('[data-mark-ready-ship-peru-item]');
+      if (readyBtn) {
+        if (readyBtn.disabled) return;
+        readyBtn.disabled = true;
+        const [shipId, idxStr] = readyBtn.dataset.markReadyShipPeruItem.split(':');
+        try {
+          await markShipmentPeruItemReady(shipId, Number(idxStr));
+        } finally {
+          readyBtn.disabled = false;
+        }
+        return;
+      }
+      const sentBtn = e.target.closest('[data-mark-sent-peru]');
+      if (sentBtn) {
+        markShipmentPeruSent(sentBtn.dataset.markSentPeru);
+        return;
+      }
+      const delBtn = e.target.closest('[data-delete-ship-peru]');
+      if (delBtn) deleteShipmentPeru(delBtn.dataset.deleteShipPeru);
     });
 
     // =========================================================================
