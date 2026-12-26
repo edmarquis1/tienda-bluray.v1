@@ -2235,13 +2235,17 @@
     async function handleSaveManualQty() {
       const product = state.products.find((p) => p.id === state.selectedProductId);
       if (!product) return;
+      const previousQty = Number(product.cantidad_disponible) || 0;
       const newQty = Math.max(0, parseInt(el.manualQtyInput.value, 10) || 0);
       el.btnSaveQty.disabled = true;
-      await updateProductInSupabase(
+      const updated = await updateProductInSupabase(
         product.id,
         { cantidad_disponible: newQty },
         `Stock actualizado a ${newQty}`
       );
+      if (updated && newQty > previousQty) {
+        await autoFulfillPendingStock(product.id);
+      }
       el.btnSaveQty.disabled = false;
     }
 
@@ -2648,13 +2652,97 @@
       );
     }
 
+    async function autoFulfillPendingStock(productId) {
+      if (!supabaseClient) return;
+      const prod = state.products.find((p) => p.id === productId);
+      if (!prod) return;
+
+      let avail = Number(prod.cantidad_disponible) || 0;
+      if (avail <= 0) return;
+
+      let currentEnvio = Number(prod.cantidad_envio) || 0;
+      let currentRes = Number(prod.cantidad_reservada) || 0;
+      let assignedShip = 0;
+      let assignedRes = 0;
+
+      // 1. Primero: Envíos sin stock (state.pendingShipments)
+      for (const ship of state.pendingShipments) {
+        if (avail <= 0) break;
+        if (ship.estado !== 'pendiente' || !Array.isArray(ship.items)) continue;
+        let changed = false;
+        const nextItems = ship.items.map((it) => ({ ...it }));
+        for (let i = 0; i < nextItems.length; i++) {
+          if (avail <= 0) break;
+          const it = nextItems[i];
+          if (it.producto_id === productId && it.stock_reservado === false) {
+            const ok = await updateProductInSupabase(productId, {
+              cantidad_disponible: avail - 1,
+              cantidad_envio: currentEnvio + 1,
+            });
+            if (ok) {
+              avail -= 1;
+              currentEnvio += 1;
+              assignedShip += 1;
+              it.stock_reservado = true;
+              changed = true;
+            }
+          }
+        }
+        if (changed) {
+          const { error } = await supabaseClient.from('envios').update({ items: nextItems }).eq('id', ship.id);
+          if (!error) {
+            ship.items = nextItems;
+            if (typeof shipmentsList !== 'undefined') {
+              const sIdx = shipmentsList.findIndex((s) => s.id === ship.id);
+              if (sIdx !== -1) shipmentsList[sIdx].items = nextItems;
+            }
+          }
+        }
+      }
+
+      // 2. Segundo: Reservas sin stock (state.reserves)
+      for (const r of state.reserves) {
+        if (avail <= 0) break;
+        if (r.producto_id === productId && r.stock_descontado === false) {
+          const ok = await updateProductInSupabase(productId, {
+            cantidad_disponible: avail - 1,
+            cantidad_reservada: currentRes + 1,
+          });
+          if (ok) {
+            const { error } = await supabaseClient.from('reservas').update({ stock_descontado: true }).eq('id', r.id);
+            if (!error) {
+              avail -= 1;
+              currentRes += 1;
+              assignedRes += 1;
+              r.stock_descontado = true;
+              if (typeof allReservesHistory !== 'undefined') {
+                const hIdx = allReservesHistory.findIndex((hr) => hr.id === r.id);
+                if (hIdx !== -1) allReservesHistory[hIdx].stock_descontado = true;
+              }
+            }
+          }
+        }
+      }
+
+      if (assignedShip > 0 || assignedRes > 0) {
+        renderAll();
+        const parts = [];
+        if (assignedShip > 0) parts.push(`${assignedShip} a Envío`);
+        if (assignedRes > 0) parts.push(`${assignedRes} a Reserva`);
+        showToast(`Se apartó ${parts.join(' y ')} y quedaron ${avail} disponibles`, 'info');
+      }
+    }
+
     async function quickAdjustStock(productId, delta) {
       const product = state.products.find((p) => p.id === productId);
       if (!product) return;
       const disp = Number(product.cantidad_disponible) || 0;
       const next = Math.max(0, disp + delta);
       if (next === disp) return;
-      await updateProductInSupabase(product.id, { cantidad_disponible: next });
+      const updated = await updateProductInSupabase(product.id, { cantidad_disponible: next });
+      if (updated && delta > 0) {
+        await autoFulfillPendingStock(product.id);
+      }
     }
 
     async function searchAnimeCover(title, targetInput, previewImg) {
