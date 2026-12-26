@@ -114,52 +114,52 @@
           </div>
         </div>
 
-        <div class="flex flex-nowrap overflow-x-auto w-full sm:w-auto sm:flex-wrap pb-1 sm:pb-0 items-center gap-2 sm:gap-2.5">
+        <div class="flex flex-nowrap overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0 items-center gap-1.5 sm:gap-2">
           <button id="btn-open-pos" type="button"
-            class="whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">
+            class="whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs lg:text-sm font-semibold shadow-sm transition">
             <span>🛒 Venta / QR</span>
             <span id="pos-cart-badge" class="hidden inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 rounded-full bg-white text-emerald-700 text-xs font-bold">0</span>
           </button>
 
           <button id="btn-open-history" type="button"
-            class="whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-sm font-medium transition">
+            class="whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs lg:text-sm font-medium transition">
             <span>💰 Ventas y Caja</span>
           </button>
 
           <button id="btn-open-reserves-history" type="button"
-            class="whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hover:bg-amber-50 text-amber-800 border border-amber-300 text-sm font-medium transition">
+            class="whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white hover:bg-amber-50 text-amber-800 border border-amber-300 text-xs lg:text-sm font-medium transition">
             <span>📅 Reservas</span>
           </button>
 
           <button id="btn-open-shipments" type="button"
-            class="whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hover:bg-sky-50 text-sky-800 border border-sky-300 text-sm font-medium transition">
+            class="whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white hover:bg-sky-50 text-sky-800 border border-sky-300 text-xs lg:text-sm font-medium transition">
             <span>🚚 Envíos</span>
           </button>
 
           <button id="btn-open-shipments-peru" type="button"
-            class="whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hover:bg-rose-50 text-rose-800 border border-rose-300 text-sm font-medium transition">
+            class="whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white hover:bg-rose-50 text-rose-800 border border-rose-300 text-xs lg:text-sm font-medium transition">
             <span>🇵🇪 Envíos Perú</span>
           </button>
 
           <button id="btn-open-quote" type="button"
-            class="whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hover:bg-violet-50 text-violet-800 border border-violet-300 text-sm font-medium transition">
+            class="whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white hover:bg-violet-50 text-violet-800 border border-violet-300 text-xs lg:text-sm font-medium transition">
             <span>🧾 Cotizar</span>
           </button>
 
           <button id="btn-open-create" type="button"
-            class="whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
+            class="whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs lg:text-sm font-semibold shadow-sm transition">
             <span>+ Nuevo Blu-ray</span>
           </button>
 
           <button id="btn-logout" type="button"
-            class="whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition">
+            class="whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs lg:text-sm font-medium transition">
             <span>Cerrar Sesión</span>
           </button>
 
           <!-- Indicador / Campana Notificación: Sin stock -->
-          <div class="relative">
+          <div class="relative shrink-0">
             <button id="btn-out-of-stock" type="button" title="Ver productos sin stock"
-              class="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs sm:text-sm font-semibold transition">
+              class="whitespace-nowrap inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs lg:text-sm font-semibold transition">
               <svg class="w-4 h-4 text-red-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
               </svg>
