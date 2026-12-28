@@ -4594,6 +4594,7 @@
                 </span>
               </td>
               <td class="py-2.5 px-3 text-center whitespace-nowrap space-x-1">
+                ${isPending ? `<button type="button" data-add-ship-item="${s.id}" class="px-2 py-1 rounded bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-semibold">+ Ítem</button>` : ''}
                 ${isPending ? `<button type="button" data-mark-sent="${s.id}" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold">Enviado</button>` : ''}
                 <button type="button" data-delete-ship="${s.id}" class="px-2 py-1 rounded bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[11px] font-semibold">Eliminar</button>
               </td>
@@ -4794,7 +4795,85 @@
       showToast('Ítem de envío marcado como listo');
     }
 
+    async function addItemToExistingShipment(isPeru, shipId) {
+      if (!supabaseClient) return;
+      const list = isPeru ? shipmentsPeruList : shipmentsList;
+      const pendingList = isPeru ? state.pendingShipmentsPeru : state.pendingShipments;
+      const tableName = isPeru ? 'envios_peru' : 'envios';
+      const ship = list.find((s) => String(s.id) === String(shipId));
+      if (!ship || ship.estado !== 'pendiente') return;
+
+      const raw = window.prompt(`Agregar producto o título al envío de "${ship.cliente_nombre}":\n(Escribe código ej. BD-001 o nombre del anime)`);
+      if (!raw || !raw.trim()) return;
+      const q = raw.trim();
+      const qLower = q.toLowerCase();
+
+      const product = state.products.find(
+        (p) => (p.codigo || '').toLowerCase() === qLower || (p.nombre || '').toLowerCase() === qLower
+      ) || state.products.find(
+        (p) => (p.codigo || '').toLowerCase().includes(qLower) || (p.nombre || '').toLowerCase().includes(qLower)
+      );
+
+      let newItem;
+      if (product) {
+        const disp = Number(product.cantidad_disponible) || 0;
+        const shipQty = Number(product.cantidad_envio) || 0;
+        let reserved = false;
+        if (disp > 0) {
+          const ok = await updateProductInSupabase(product.id, {
+            cantidad_disponible: disp - 1,
+            cantidad_envio: shipQty + 1,
+          });
+          reserved = Boolean(ok);
+        }
+        newItem = {
+          producto_id: product.id,
+          codigo: product.codigo,
+          nombre: product.nombre,
+          stock_reservado: reserved,
+        };
+      } else {
+        newItem = {
+          producto_id: null,
+          codigo: '',
+          nombre: q,
+          stock_reservado: false,
+        };
+      }
+
+      const nextItems = [...(Array.isArray(ship.items) ? ship.items : []), newItem];
+      const { error } = await supabaseClient
+        .from(tableName)
+        .update({ items: nextItems })
+        .eq('id', ship.id);
+
+      if (error) {
+        showToast('Error al agregar ítem al envío: ' + error.message, 'error');
+        return;
+      }
+
+      ship.items = nextItems;
+      const pIdx = pendingList.findIndex((s) => String(s.id) === String(ship.id));
+      if (pIdx !== -1) pendingList[pIdx].items = nextItems;
+
+      if (isPeru) renderShipmentsPeruTable();
+      else renderShipmentsTable();
+      renderAll();
+      showToast(`Ítem "${newItem.nombre}" agregado al envío`);
+    }
+
     el.shipmentsTableBody.addEventListener('click', async (e) => {
+      const addBtn = e.target.closest('[data-add-ship-item]');
+      if (addBtn) {
+        if (addBtn.disabled) return;
+        addBtn.disabled = true;
+        try {
+          await addItemToExistingShipment(false, addBtn.dataset.addShipItem);
+        } finally {
+          addBtn.disabled = false;
+        }
+        return;
+      }
       const readyBtn = e.target.closest('[data-mark-ready-ship-item]');
       if (readyBtn) {
         if (readyBtn.disabled) return;
@@ -4950,6 +5029,7 @@
                 </span>
               </td>
               <td class="py-2.5 px-3 text-center whitespace-nowrap space-x-1">
+                ${isPending ? `<button type="button" data-add-ship-peru-item="${s.id}" class="px-2 py-1 rounded bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-semibold">+ Ítem</button>` : ''}
                 ${isPending ? `<button type="button" data-mark-sent-peru="${s.id}" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold">Enviado</button>` : ''}
                 <button type="button" data-delete-ship-peru="${s.id}" class="px-2 py-1 rounded bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[11px] font-semibold">Eliminar</button>
               </td>
@@ -5148,6 +5228,17 @@
     el.shipmentPeruForm.addEventListener('submit', handleShipmentPeruSubmit);
     el.shipPeruFilterState.addEventListener('change', renderShipmentsPeruTable);
     el.shipmentsPeruTableBody.addEventListener('click', async (e) => {
+      const addBtn = e.target.closest('[data-add-ship-peru-item]');
+      if (addBtn) {
+        if (addBtn.disabled) return;
+        addBtn.disabled = true;
+        try {
+          await addItemToExistingShipment(true, addBtn.dataset.addShipPeruItem);
+        } finally {
+          addBtn.disabled = false;
+        }
+        return;
+      }
       const readyBtn = e.target.closest('[data-mark-ready-ship-peru-item]');
       if (readyBtn) {
         if (readyBtn.disabled) return;
