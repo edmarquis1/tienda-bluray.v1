@@ -4206,10 +4206,20 @@
       if (!ok) return;
 
       let metodoPago = 'Efectivo';
+      let discount = 0;
       if (totalSaldo > 0) {
+        const rawDisc = window.prompt(`Descuento total (Bs) a aplicar sobre ${formatCurrency(totalSaldo)} (0 = sin descuento):`, '0');
+        if (rawDisc === null) return;
+        discount = Math.min(totalSaldo, Math.max(0, Number(rawDisc) || 0));
         const isQr = window.confirm('¿El pago del saldo es por QR?\n\nAceptar = QR\nCancelar = Efectivo');
         metodoPago = isQr ? 'QR' : 'Efectivo';
       }
+
+      const finalTotalSaldo = Math.max(0, Number((totalSaldo - discount).toFixed(2)));
+      const factor = totalSaldo > 0 ? finalTotalSaldo / totalSaldo : 1;
+      const itemsWithSaldo = targets.filter((r) => (Number(r.saldo_pendiente) || 0) > 0);
+      let accumulatedSaldo = 0;
+      let saldoIdx = 0;
 
       let deliveredCount = 0;
       for (const r of targets) {
@@ -4235,13 +4245,23 @@
 
         const saldo = Number(r.saldo_pendiente) || 0;
         if (saldo > 0 && product) {
-          await recordSalesInSupabase([{
-            product,
-            qty: 1,
-            origen: 'reservada',
-            customPrice: saldo,
-            metodo_pago: metodoPago,
-          }]);
+          saldoIdx += 1;
+          let effectiveSaldo;
+          if (saldoIdx === itemsWithSaldo.length) {
+            effectiveSaldo = Math.max(0, Number((finalTotalSaldo - accumulatedSaldo).toFixed(2)));
+          } else {
+            effectiveSaldo = Number((saldo * factor).toFixed(2));
+            accumulatedSaldo += effectiveSaldo;
+          }
+          if (effectiveSaldo > 0) {
+            await recordSalesInSupabase([{
+              product,
+              qty: 1,
+              origen: 'reservada',
+              customPrice: effectiveSaldo,
+              metodo_pago: metodoPago,
+            }]);
+          }
         }
         deliveredCount += 1;
       }
