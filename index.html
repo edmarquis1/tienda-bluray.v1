@@ -13,7 +13,7 @@
     @media print {
       @page { margin: 5mm; }
       #auth-view, #app-view, #detail-modal, #pos-modal, #history-modal,
-      #reserves-history-modal, #create-modal, #reserve-modal,
+      #reserves-history-modal, #create-modal, #reserve-modal, #edit-reserve-modal,
       #confirm-delete-modal, #toast-container,
       #shipments-modal, #shipments-peru-modal, #quote-modal,
       #qr-print-header, #qr-print-controls {
@@ -1275,6 +1275,65 @@
     </div>
   </div>
 
+  <!-- MODAL EDITAR GRUPO DE RESERVAS -->
+  <div id="edit-reserve-modal" class="hidden fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-none sm:rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full max-h-screen sm:max-h-[92vh] overflow-y-auto p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Editar Grupo de Reservas</h3>
+        <button type="button" id="btn-close-edit-reserve" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+      </div>
+      <form id="edit-reserve-form" class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="edit-reserve-client" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nombre del cliente *</label>
+            <input id="edit-reserve-client" type="text" required
+              class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="edit-reserve-phone" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Teléfono / WhatsApp</label>
+            <input id="edit-reserve-phone" type="tel"
+              class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="edit-reserve-date" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Fecha acordada *</label>
+            <input id="edit-reserve-date" type="date" required
+              class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="edit-reserve-limit-date" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Fecha límite *</label>
+            <input id="edit-reserve-limit-date" type="date" required
+              class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+          <label for="edit-reserve-product-search" class="block text-xs font-semibold text-slate-600 uppercase">Ítems del grupo</label>
+          <div class="flex gap-2">
+            <input id="edit-reserve-product-search" list="edit-reserve-products-datalist" type="text" placeholder="Agregar por código o nombre..."
+              class="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <datalist id="edit-reserve-products-datalist"></datalist>
+            <button id="btn-edit-reserve-add-product" type="button"
+              class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold shrink-0 transition">
+              Agregar
+            </button>
+          </div>
+          <div id="edit-reserve-items-list" class="space-y-1 max-h-40 overflow-y-auto"></div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="btn-cancel-edit-reserve" class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            Cancelar
+          </button>
+          <button id="btn-submit-edit-reserve" type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">
+            Guardar Cambios
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL HISTORIAL DE RESERVAS -->
   <div id="reserves-history-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-0 sm:p-4">
     <div class="bg-white rounded-none sm:rounded-2xl shadow-2xl border border-slate-200 max-w-5xl w-full max-h-screen sm:max-h-[90vh] flex flex-col overflow-hidden">
@@ -1590,6 +1649,19 @@
       btnCloseReserve: document.getElementById('btn-close-reserve'),
       btnCancelReserve: document.getElementById('btn-cancel-reserve'),
       btnSubmitReserve: document.getElementById('btn-submit-reserve'),
+      editReserveModal: document.getElementById('edit-reserve-modal'),
+      editReserveForm: document.getElementById('edit-reserve-form'),
+      editReserveClient: document.getElementById('edit-reserve-client'),
+      editReservePhone: document.getElementById('edit-reserve-phone'),
+      editReserveDate: document.getElementById('edit-reserve-date'),
+      editReserveLimitDate: document.getElementById('edit-reserve-limit-date'),
+      editReserveProductSearch: document.getElementById('edit-reserve-product-search'),
+      editReserveProductsDatalist: document.getElementById('edit-reserve-products-datalist'),
+      btnEditReserveAddProduct: document.getElementById('btn-edit-reserve-add-product'),
+      editReserveItemsList: document.getElementById('edit-reserve-items-list'),
+      btnCloseEditReserve: document.getElementById('btn-close-edit-reserve'),
+      btnCancelEditReserve: document.getElementById('btn-cancel-edit-reserve'),
+      btnSubmitEditReserve: document.getElementById('btn-submit-edit-reserve'),
       btnOpenReservesHistory: document.getElementById('btn-open-reserves-history'),
       reservesHistoryModal: document.getElementById('reserves-history-modal'),
       btnCloseReservesHistory: document.getElementById('btn-close-reserves-history'),
@@ -4274,6 +4346,70 @@
       }
     }
 
+    let editReserveState = {
+      originalTargets: [],
+      keptTargets: [],
+      removedTargets: [],
+      addedProducts: [],
+      nivel: 1,
+      metodoPago: 'Efectivo',
+    };
+
+    function renderEditReserveItemsList() {
+      const rows = [
+        ...editReserveState.keptTargets.map((r, idx) => `
+          <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs">
+            <div class="min-w-0 flex-1 flex items-center gap-1.5">
+              <span class="font-mono font-bold text-indigo-600 shrink-0">${escapeHtml(r.codigo || '')}</span>
+              <span class="text-slate-800 font-medium truncate">${escapeHtml(r.nombre_producto || '—')}</span>
+              ${r.stock_descontado === false ? '<span class="px-1 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-semibold">Sin stock</span>' : ''}
+            </div>
+            <button type="button" data-er-remove-kept="${idx}" class="text-red-500 hover:text-red-700 font-bold text-sm leading-none px-1">&times;</button>
+          </div>
+        `),
+        ...editReserveState.addedProducts.map((p, idx) => `
+          <div class="flex items-center justify-between gap-2 bg-emerald-50/70 px-2.5 py-1.5 rounded-lg border border-emerald-200 text-xs">
+            <div class="min-w-0 flex-1 flex items-center gap-1.5">
+              <span class="font-mono font-bold text-emerald-700 shrink-0">${escapeHtml(p.codigo || '')}</span>
+              <span class="text-slate-800 font-medium truncate">${escapeHtml(p.nombre || '—')}</span>
+              <span class="px-1 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-semibold">Nuevo</span>
+            </div>
+            <button type="button" data-er-remove-added="${idx}" class="text-red-500 hover:text-red-700 font-bold text-sm leading-none px-1">&times;</button>
+          </div>
+        `),
+      ];
+      el.editReserveItemsList.innerHTML = rows.length > 0
+        ? rows.join('')
+        : '<p class="text-[11px] text-slate-400 text-center py-2">No quedan ítems en este grupo (se eliminará si guardas vacío)</p>';
+    }
+
+    function addProductToEditReserve() {
+      const raw = el.editReserveProductSearch.value.trim();
+      if (!raw) return;
+      const query = raw.replace(/\s*\(Sin stock - preparar\)\s*$/i, '').trim();
+      const codePart = query.split('—')[0].trim().toLowerCase();
+      const qLower = query.toLowerCase();
+
+      const product = state.products.find(
+        (p) => (p.codigo || '').toLowerCase() === codePart || (p.nombre || '').toLowerCase() === qLower
+      ) || state.products.find(
+        (p) => (p.codigo || '').toLowerCase().includes(qLower) || (p.nombre || '').toLowerCase().includes(qLower)
+      );
+
+      if (!product) {
+        showToast('Producto no encontrado', 'error');
+        return;
+      }
+
+      editReserveState.addedProducts.push(product);
+      el.editReserveProductSearch.value = '';
+      renderEditReserveItemsList();
+    }
+
+    function closeEditReserveModal() {
+      el.editReserveModal.classList.add('hidden');
+    }
+
     async function editReserveGroup(reserveIds) {
       if (!supabaseClient || !reserveIds || reserveIds.length === 0) return;
       const targets = reserveIds
@@ -4282,50 +4418,177 @@
       if (targets.length === 0) return;
 
       const first = targets[0];
-      const newClient = window.prompt('Nombre del cliente:', first.cliente_nombre || '');
-      if (newClient === null) return;
-      const clientTrim = newClient.trim();
+      editReserveState = {
+        originalTargets: [...targets],
+        keptTargets: [...targets],
+        removedTargets: [],
+        addedProducts: [],
+        nivel: first.nivel || 1,
+        metodoPago: first.metodo_pago || 'Efectivo',
+      };
+
+      el.editReserveClient.value = first.cliente_nombre || '';
+      el.editReservePhone.value = first.telefono || '';
+      el.editReserveDate.value = first.fecha_recojo || '';
+      el.editReserveLimitDate.value = first.fecha_limite || first.fecha_recojo || '';
+      el.editReserveProductSearch.value = '';
+      el.editReserveProductsDatalist.innerHTML = state.products
+        .map((p) => {
+          const disp = Number(p.cantidad_disponible) || 0;
+          const suffix = disp <= 0 ? ' (Sin stock - preparar)' : '';
+          return `<option value="${escapeHtml(p.codigo)} — ${escapeHtml(p.nombre)}${suffix}"></option>`;
+        })
+        .join('');
+
+      renderEditReserveItemsList();
+      el.editReserveModal.classList.remove('hidden');
+      el.editReserveClient.focus();
+    }
+
+    async function handleEditReserveSubmit(e) {
+      e.preventDefault();
+      if (!supabaseClient) return;
+      const clientTrim = el.editReserveClient.value.trim();
       if (!clientTrim) {
         showToast('El nombre del cliente no puede estar vacío', 'error');
         return;
       }
+      const telVal = el.editReservePhone.value.trim() || null;
+      const fechaRecojoTrim = el.editReserveDate.value;
+      const fechaLimiteTrim = el.editReserveLimitDate.value || fechaRecojoTrim;
+      if (!fechaRecojoTrim) return;
 
-      const newTel = window.prompt('Teléfono / WhatsApp (opcional):', first.telefono || '');
-      if (newTel === null) return;
+      el.btnSubmitEditReserve.disabled = true;
 
-      const newFechaRecojo = window.prompt('Fecha acordada de recojo (YYYY-MM-DD):', first.fecha_recojo || '');
-      if (newFechaRecojo === null) return;
-      const fechaRecojoTrim = newFechaRecojo.trim() || first.fecha_recojo;
+      // 1. Eliminar ítems quitados y devolver stock si tenían stock_descontado !== false
+      if (editReserveState.removedTargets.length > 0) {
+        for (const r of editReserveState.removedTargets) {
+          if (r.stock_descontado !== false) {
+            const prod = state.products.find((p) => p.id === r.producto_id);
+            if (prod) {
+              const disp = Number(prod.cantidad_disponible) || 0;
+              const res = Number(prod.cantidad_reservada) || 0;
+              await updateProductInSupabase(prod.id, {
+                cantidad_disponible: disp + 1,
+                cantidad_reservada: Math.max(0, res - 1),
+              });
+            }
+          }
+        }
+        const remIds = editReserveState.removedTargets.map((r) => r.id);
+        const { error: delErr } = await supabaseClient.from('reservas').delete().in('id', remIds);
+        if (delErr) {
+          showToast('Error al quitar ítems: ' + delErr.message, 'error');
+          el.btnSubmitEditReserve.disabled = false;
+          return;
+        }
+        state.reserves = state.reserves.filter((r) => !remIds.includes(r.id));
+        allReservesHistory = allReservesHistory.filter((r) => !remIds.includes(r.id));
+      }
 
-      const newFechaLimite = window.prompt('Fecha límite (YYYY-MM-DD):', first.fecha_limite || fechaRecojoTrim || '');
-      if (newFechaLimite === null) return;
-      const fechaLimiteTrim = newFechaLimite.trim() || fechaRecojoTrim;
-
-      const ids = targets.map((r) => r.id);
+      // 2. Actualizar datos comunes en los ítems que permanecen
       const patch = {
         cliente_nombre: clientTrim,
-        telefono: newTel.trim() || null,
+        telefono: telVal,
         fecha_recojo: fechaRecojoTrim,
         fecha_limite: fechaLimiteTrim,
       };
-
-      const { error } = await supabaseClient.from('reservas').update(patch).in('id', ids);
-      if (error) {
-        showToast('Error al editar reserva: ' + error.message, 'error');
-        return;
+      if (editReserveState.keptTargets.length > 0) {
+        const keptIds = editReserveState.keptTargets.map((r) => r.id);
+        const { error: upErr } = await supabaseClient.from('reservas').update(patch).in('id', keptIds);
+        if (upErr) {
+          showToast('Error al actualizar reserva: ' + upErr.message, 'error');
+          el.btnSubmitEditReserve.disabled = false;
+          return;
+        }
+        for (const id of keptIds) {
+          const sr = state.reserves.find((r) => r.id === id);
+          if (sr) Object.assign(sr, patch);
+          const hr = allReservesHistory.find((r) => r.id === id);
+          if (hr) Object.assign(hr, patch);
+        }
       }
 
-      for (const id of ids) {
-        const sr = state.reserves.find((r) => r.id === id);
-        if (sr) Object.assign(sr, patch);
-        const hr = allReservesHistory.find((r) => r.id === id);
-        if (hr) Object.assign(hr, patch);
+      // 3. Insertar nuevos ítems agregados al grupo
+      const seller = getCurrentSellerName();
+      for (const p of editReserveState.addedProducts) {
+        const prod = state.products.find((x) => x.id === p.id) || p;
+        const disp = Number(prod.cantidad_disponible) || 0;
+        const res = Number(prod.cantidad_reservada) || 0;
+        let stockDescontado = false;
+
+        if (disp > 0) {
+          const ok = await updateProductInSupabase(prod.id, {
+            cantidad_disponible: disp - 1,
+            cantidad_reservada: res + 1,
+          });
+          stockDescontado = Boolean(ok);
+        }
+
+        const price = Number(prod.precio_venta) || 0;
+        const { data: newRow, error: insErr } = await supabaseClient
+          .from('reservas')
+          .insert([{
+            producto_id: prod.id,
+            codigo: prod.codigo,
+            nombre_producto: prod.nombre,
+            cliente_nombre: clientTrim,
+            telefono: telVal,
+            nivel: editReserveState.nivel,
+            fecha_recojo: fechaRecojoTrim,
+            fecha_limite: fechaLimiteTrim,
+            monto_pagado: 0,
+            saldo_pendiente: price,
+            metodo_pago: editReserveState.metodoPago,
+            stock_descontado: stockDescontado,
+            estado: 'activa',
+            vendedor: seller,
+          }])
+          .select()
+          .single();
+
+        if (insErr) {
+          showToast('Error al agregar ítem: ' + insErr.message, 'error');
+        } else if (newRow) {
+          state.reserves.push(newRow);
+          allReservesHistory.unshift(newRow);
+        }
       }
 
+      el.btnSubmitEditReserve.disabled = false;
+      closeEditReserveModal();
       renderReservesHistoryTable();
       renderAll();
-      showToast('Reserva(s) actualizada(s)');
+      showToast('Grupo de reservas actualizado');
     }
+
+    el.btnCloseEditReserve.addEventListener('click', closeEditReserveModal);
+    el.btnCancelEditReserve.addEventListener('click', closeEditReserveModal);
+    el.editReserveModal.addEventListener('click', (e) => {
+      if (e.target === el.editReserveModal) closeEditReserveModal();
+    });
+    el.btnEditReserveAddProduct.addEventListener('click', addProductToEditReserve);
+    el.editReserveProductSearch.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addProductToEditReserve();
+      }
+    });
+    el.editReserveItemsList.addEventListener('click', (e) => {
+      const remKept = e.target.closest('[data-er-remove-kept]');
+      if (remKept) {
+        const [removed] = editReserveState.keptTargets.splice(Number(remKept.dataset.erRemoveKept), 1);
+        if (removed) editReserveState.removedTargets.push(removed);
+        renderEditReserveItemsList();
+        return;
+      }
+      const remAdded = e.target.closest('[data-er-remove-added]');
+      if (remAdded) {
+        editReserveState.addedProducts.splice(Number(remAdded.dataset.erRemoveAdded), 1);
+        renderEditReserveItemsList();
+      }
+    });
+    el.editReserveForm.addEventListener('submit', handleEditReserveSubmit);
 
     async function deleteReserveGroup(reserveIds) {
       if (!supabaseClient || !reserveIds || reserveIds.length === 0) return;
@@ -4580,6 +4843,8 @@
       if (e.key !== 'Escape') return;
       if (!el.confirmDeleteModal.classList.contains('hidden')) {
         el.confirmDeleteModal.classList.add('hidden');
+      } else if (!el.editReserveModal.classList.contains('hidden')) {
+        closeEditReserveModal();
       } else if (!el.reserveModal.classList.contains('hidden')) {
         closeReserveModal();
       } else if (!el.posModal.classList.contains('hidden')) {
