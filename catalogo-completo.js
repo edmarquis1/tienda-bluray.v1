@@ -30,7 +30,6 @@
     .ab-thumb-wrap { position: relative; width: 100%; background: #0a0a0a; cursor: pointer; overflow: hidden; margin-bottom: 12px; }
     .ab-thumb-wrap img { width: 100%; height: auto; display: block; transition: transform 0.25s; }
     .ab-thumb-wrap:hover img { transform: scale(1.02); }
-    .ab-badge-code { position: absolute; top: 10px; left: 10px; background: rgba(0,0,0,0.8); color: #fff; font-size: 11px; font-weight: bold; padding: 4px 8px; border-radius: 3px; }
     .ab-badge-stock { position: absolute; top: 10px; right: 10px; font-size: 11px; font-weight: bold; padding: 4px 8px; border-radius: 3px; text-transform: uppercase; }
     .ab-stock-ok { background: #1e8449; color: #fff; }
     .ab-stock-low { background: #b7791f; color: #fff; }
@@ -78,7 +77,7 @@
   root.innerHTML = `
     <div id="ab-list-view">
       <div class="ab-toolbar">
-        <input type="text" id="ab-search-input" class="ab-search" placeholder="🔍 Buscar por nombre o código (ej. BD-001)..." />
+        <input type="text" id="ab-search-input" class="ab-search" placeholder="🔍 Buscar por nombre o código..." />
         <div class="ab-filters-row">
           <div class="ab-cats" id="ab-cats">
             <button type="button" class="ab-cat-btn active" data-cat="Todos">Todos</button>
@@ -132,7 +131,6 @@
         <div class="item-post ab-card">
           <div class="ab-thumb-wrap" data-open-id="${esc(p.id)}">
             <img src="${esc(img)}" alt="${esc(p.nombre)}" loading="lazy" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'" />
-            ${p.codigo ? `<span class="ab-badge-code">${esc(p.codigo)}</span>` : ''}
             <span class="ab-badge-stock ${st.cls}">${st.label}</span>
           </div>
           <div class="ab-title" data-open-id="${esc(p.id)}">${esc(p.nombre)}</div>
