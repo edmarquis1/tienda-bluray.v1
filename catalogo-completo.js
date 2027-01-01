@@ -45,7 +45,7 @@
     .ab-btn-disabled { background-color: #2b2b2b; color: #777; cursor: not-allowed; pointer-events: none; }
     .ab-empty { text-align: center; padding: 40px 15px; color: #888; font-size: 14px; }
 
-    /* Vista de producto integrada en la página (estilo Liveman / molde_producto.html) */
+    /* Vista de producto integrada en la página (estilo molde_producto.html) */
     .ab-detail { background: #000; color: #ddd; padding: 5px 0 30px; }
     .ab-detail-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 22px; flex-wrap: wrap; }
     .ab-back-btn { background: #1c1c1c; color: #fff; border: 1px solid #333; padding: 8px 16px; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: bold; text-transform: uppercase; }
@@ -160,10 +160,8 @@
     const specs = [
       ['TÍTULO EN ESPAÑOL', p.nombre],
       ['TÍTULO ORIGINAL', p.titulo_original],
-      ['CÓDIGO', p.codigo],
-      ['CATEGORÍA', p.categoria],
       ['ESTUDIO', p.estudio],
-      ['FECHA', p.fecha_estreno || (p.anio_estreno ? `${p.temporada_estreno ? p.temporada_estreno + ' ' : ''}${p.anio_estreno}` : '')],
+      ['FECHA', p.fecha_estreno],
       ['GÉNEROS', p.generos],
       ['VIDEO', p.video],
       ['AUDIO', p.audio],
@@ -200,7 +198,6 @@
 
       <div class="ab-detail-specs">
         ${specs.map(([k, v]) => `<b>${k}:</b> ${esc(v)}<br/>`).join('')}
-        <b>DISPONIBILIDAD:</b> ${st.label}
       </div>
 
       <p class="ab-detail-price precio-producto">Bs ${precio}</p>
