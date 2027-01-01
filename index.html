@@ -405,6 +405,68 @@
           </div>
         </div>
 
+        <details class="border border-slate-200 rounded-xl p-3 bg-slate-50/70">
+          <summary class="text-xs font-bold text-slate-700 cursor-pointer select-none">📝 Datos para el Blog (opcional)</summary>
+          <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="sm:col-span-2">
+              <label for="new-blog-portada_blog_url" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Portada para el Blog (portada_blog_url)</label>
+              <input id="new-blog-portada_blog_url" type="url" placeholder="https://..." class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+            </div>
+            <div class="sm:col-span-2">
+              <label for="new-blog-imagen_producto_url" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Imagen del producto (cajas/discos)</label>
+              <input id="new-blog-imagen_producto_url" type="url" placeholder="https://..." class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+            </div>
+            <div class="sm:col-span-2">
+              <label for="new-blog-sinopsis" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Sinopsis</label>
+              <textarea id="new-blog-sinopsis" rows="3" placeholder="Sinopsis del anime..." class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"></textarea>
+            </div>
+            <div class="sm:col-span-2">
+              <label for="new-blog-nota_edicion" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Nota de la edición (opcional)</label>
+              <textarea id="new-blog-nota_edicion" rows="2" placeholder="Nota debajo de la foto de discos..." class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"></textarea>
+            </div>
+            <div>
+              <label for="new-blog-titulo_original" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Título original</label>
+              <input id="new-blog-titulo_original" type="text" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+            </div>
+            <div>
+              <label for="new-blog-estudio" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Estudio</label>
+              <input id="new-blog-estudio" type="text" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+            </div>
+            <div>
+              <label for="new-blog-fecha_estreno" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Fecha (ej. Invierno 2024 o 1988)</label>
+              <input id="new-blog-fecha_estreno" type="text" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+            </div>
+            <div>
+              <label for="new-blog-generos" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Géneros</label>
+              <input id="new-blog-generos" type="text" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+            </div>
+            <div>
+              <label for="new-blog-video" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Video (ej. 1080p Full HD)</label>
+              <input id="new-blog-video" type="text" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+            </div>
+            <div>
+              <label for="new-blog-audio" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Audio (ej. Japonés / Español Latino)</label>
+              <input id="new-blog-audio" type="text" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+            </div>
+            <div>
+              <label for="new-blog-subtitulos" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Subtítulos (ej. Español Latino)</label>
+              <input id="new-blog-subtitulos" type="text" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+            </div>
+            <div>
+              <label for="new-blog-contenido_episodios" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Contenido (ej. 12 Episodios + OVA)</label>
+              <input id="new-blog-contenido_episodios" type="text" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+            </div>
+            <div class="sm:col-span-2">
+              <label for="new-blog-creador" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Creador</label>
+              <input id="new-blog-creador" type="text" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+            </div>
+            <div class="sm:col-span-2">
+              <label for="new-blog-capturas_urls" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Galería de capturas (una URL por línea)</label>
+              <textarea id="new-blog-capturas_urls" rows="4" placeholder="https://...\nhttps://..." class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"></textarea>
+            </div>
+          </div>
+        </details>
+
         <div class="pt-3 border-t border-slate-200 flex justify-end gap-2">
           <button type="button" id="btn-cancel-create" class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">
             Cancelar
@@ -558,6 +620,67 @@
                 </button>
               </div>
             </div>
+            <details class="border border-slate-200 rounded-xl p-3 bg-white">
+              <summary class="text-xs font-bold text-slate-700 cursor-pointer select-none">📝 Datos para el Blog (opcional)</summary>
+              <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div class="sm:col-span-2">
+                  <label for="edit-blog-portada_blog_url" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Portada para el Blog (portada_blog_url)</label>
+                  <input id="edit-blog-portada_blog_url" type="url" placeholder="https://..." class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label for="edit-blog-imagen_producto_url" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Imagen del producto (cajas/discos)</label>
+                  <input id="edit-blog-imagen_producto_url" type="url" placeholder="https://..." class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label for="edit-blog-sinopsis" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Sinopsis</label>
+                  <textarea id="edit-blog-sinopsis" rows="3" placeholder="Sinopsis del anime..." class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"></textarea>
+                </div>
+                <div class="sm:col-span-2">
+                  <label for="edit-blog-nota_edicion" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Nota de la edición (opcional)</label>
+                  <textarea id="edit-blog-nota_edicion" rows="2" placeholder="Nota debajo de la foto de discos..." class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"></textarea>
+                </div>
+                <div>
+                  <label for="edit-blog-titulo_original" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Título original</label>
+                  <input id="edit-blog-titulo_original" type="text" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+                </div>
+                <div>
+                  <label for="edit-blog-estudio" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Estudio</label>
+                  <input id="edit-blog-estudio" type="text" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+                </div>
+                <div>
+                  <label for="edit-blog-fecha_estreno" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Fecha (ej. Invierno 2024 o 1988)</label>
+                  <input id="edit-blog-fecha_estreno" type="text" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+                </div>
+                <div>
+                  <label for="edit-blog-generos" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Géneros</label>
+                  <input id="edit-blog-generos" type="text" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+                </div>
+                <div>
+                  <label for="edit-blog-video" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Video (ej. 1080p Full HD)</label>
+                  <input id="edit-blog-video" type="text" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+                </div>
+                <div>
+                  <label for="edit-blog-audio" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Audio (ej. Japonés / Español Latino)</label>
+                  <input id="edit-blog-audio" type="text" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+                </div>
+                <div>
+                  <label for="edit-blog-subtitulos" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Subtítulos (ej. Español Latino)</label>
+                  <input id="edit-blog-subtitulos" type="text" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+                </div>
+                <div>
+                  <label for="edit-blog-contenido_episodios" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Contenido (ej. 12 Episodios + OVA)</label>
+                  <input id="edit-blog-contenido_episodios" type="text" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label for="edit-blog-creador" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Creador</label>
+                  <input id="edit-blog-creador" type="text" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label for="edit-blog-capturas_urls" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Galería de capturas (una URL por línea)</label>
+                  <textarea id="edit-blog-capturas_urls" rows="4" placeholder="https://...\nhttps://..." class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"></textarea>
+                </div>
+              </div>
+            </details>
             <div class="flex justify-end">
               <button type="submit" id="btn-save-edit" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold">
                 Guardar Datos
@@ -619,12 +742,18 @@
             </div>
           </div>
 
-          <div class="flex items-center justify-between pt-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
             <span class="text-xs text-slate-400">Los cambios se sincronizan en tiempo real con Supabase.</span>
-            <button id="btn-action-delete" type="button"
-              class="px-3.5 py-2 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold transition">
-              Eliminar Producto
-            </button>
+            <div class="flex items-center gap-2">
+              <button id="btn-publish-blogger" type="button"
+                class="px-3.5 py-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold transition disabled:opacity-50">
+                📝 Publicar borrador en Blog
+              </button>
+              <button id="btn-action-delete" type="button"
+                class="px-3.5 py-2 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold transition">
+                Eliminar Producto
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -1394,6 +1523,7 @@
     // =========================================================================
     const SUPABASE_URL = 'https://dqzxxwnkkoiefkwxtnnt.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_A5xg0HFbDVuHAzooqQXaoQ_qGntxdnL';
+    const BLOGGER_WEBHOOK_URL = '';
     // =========================================================================
 
     const FALLBACK_IMAGE =
@@ -1695,6 +1825,7 @@
       cashMovementsTableBody: document.getElementById('cash-movements-table-body'),
       btnActionSale: document.getElementById('btn-action-sale'),
       btnActionDelete: document.getElementById('btn-action-delete'),
+      btnPublishBlogger: document.getElementById('btn-publish-blogger'),
 
       confirmDeleteModal: document.getElementById('confirm-delete-modal'),
       confirmDeleteText: document.getElementById('confirm-delete-text'),
@@ -2240,6 +2371,40 @@
       el.createModal.classList.add('hidden');
     }
 
+    const BLOG_FIELDS = [
+      'portada_blog_url',
+      'imagen_producto_url',
+      'sinopsis',
+      'nota_edicion',
+      'titulo_original',
+      'estudio',
+      'fecha_estreno',
+      'generos',
+      'video',
+      'audio',
+      'subtitulos',
+      'contenido_episodios',
+      'creador',
+      'capturas_urls',
+    ];
+
+    function readBlogFields(prefix) {
+      const out = {};
+      for (const field of BLOG_FIELDS) {
+        const input = document.getElementById(`${prefix}-blog-${field}`);
+        const val = input ? input.value.trim() : '';
+        out[field] = val || null;
+      }
+      return out;
+    }
+
+    function fillBlogFields(prefix, product) {
+      for (const field of BLOG_FIELDS) {
+        const input = document.getElementById(`${prefix}-blog-${field}`);
+        if (input) input.value = (product && product[field]) || '';
+      }
+    }
+
     async function handleCreateProduct(e) {
       e.preventDefault();
       if (!supabaseClient) return;
@@ -2257,6 +2422,7 @@
         anio_estreno: parseInt(el.newAnio.value, 10) || null,
         temporada_estreno: el.newTemporada.value || null,
         imagen_url: el.newImagenUrl.value.trim() || null,
+        ...readBlogFields('new'),
       };
 
       const { data, error } = await supabaseClient
@@ -2339,6 +2505,8 @@
       el.editAnio.value = product.anio_estreno ?? '';
       el.editTemporada.value = product.temporada_estreno ?? '';
       el.editImagenUrl.value = product.imagen_url || '';
+      fillBlogFields('edit', product);
+      el.btnPublishBlogger.textContent = product.blogger_post_id ? '🔄 Actualizar en Blog' : '📝 Publicar borrador en Blog';
 
       // Controles Reserva y Venta
       el.detailEnvio.textContent = Number(product.cantidad_envio) || 0;
@@ -2480,6 +2648,7 @@
           anio_estreno: parseInt(el.editAnio.value, 10) || null,
           temporada_estreno: el.editTemporada.value || null,
           imagen_url: el.editImagenUrl.value.trim() || null,
+          ...readBlogFields('edit'),
         },
         'Datos del producto actualizados'
       );
@@ -3112,6 +3281,48 @@
         if (el.saleDiscountInput) el.saleDiscountInput.value = '0';
       }
     }
+
+    async function handlePublishBlogger() {
+      const product = state.products.find((p) => p.id === state.selectedProductId);
+      if (!product || !supabaseClient) return;
+
+      if (!BLOGGER_WEBHOOK_URL) {
+        showToast('Falta configurar BLOGGER_WEBHOOK_URL (Google Apps Script) en index.html', 'error');
+        return;
+      }
+
+      el.btnPublishBlogger.disabled = true;
+      try {
+        const { data: sessionData } = await supabaseClient.auth.getSession();
+        const token = sessionData?.session?.access_token || '';
+        const resp = await fetch(BLOGGER_WEBHOOK_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ token, producto: product }),
+        });
+        const result = await resp.json();
+        if (!result?.ok || !result?.postId) {
+          showToast('Error al publicar en Blog: ' + (result?.error || 'Respuesta inválida'), 'error');
+          return;
+        }
+
+        const updated = await updateProductInSupabase(product.id, { blogger_post_id: result.postId });
+        if (updated) {
+          el.btnPublishBlogger.textContent = '🔄 Actualizar en Blog';
+        }
+        if (result.postUrl) {
+          showToast(`Borrador guardado en Blog (${result.postUrl})`);
+        } else {
+          showToast('Borrador guardado en Blog');
+        }
+      } catch (err) {
+        showToast('Error de conexión con Google Apps Script: ' + err.message, 'error');
+      } finally {
+        el.btnPublishBlogger.disabled = false;
+      }
+    }
+
+    el.btnPublishBlogger.addEventListener('click', handlePublishBlogger);
 
     function openDeleteConfirm() {
       const product = state.products.find((p) => p.id === state.selectedProductId);
