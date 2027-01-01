@@ -3,7 +3,7 @@
   const SUPABASE_ANON_KEY = 'sb_publishable_A5xg0HFbDVuHAzooqQXaoQ_qGntxdnL';
   const FALLBACK_IMG = "data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='530' viewBox='0 0 400 530'%3E%3Crect fill='%23141414' width='400' height='530'/%3E%3Ctext fill='%23555' font-family='Arial,sans-serif' font-size='22' font-weight='bold' x='50%25' y='50%25' text-anchor='middle' dy='.3em'%3ESIN PORTADA%3C/text%3E%3C/svg%3E";
   const BANNER_DESC = 'https://i.imgur.com/ptnl3oa.png';
-  const BANNER_GALERIA = ''; // Opcional: puedes dejarlo vacío
+  const BANNER_GALERIA = 'https://blogger.googleusercontent.com/img/a/AVvXsEhWpBoHB4xT_7BQBWq2UOUVd0N3P9Kj9OnYaPcoCBAlguQQsGSFqeQH1qAXiXuWHGzPWdPclOUZF8jJr27xhswQlOoNyMPJikMXx4bJppK8yLSUGwP5Pc_oeus7xAID215QUkyd4ElWZUx20TDtg19tU2HBZwYWaNStyjkQXKFfvDBHwdxHSqi4TKX1AmU=s16000';
 
   const root = document.getElementById('catalogo-supabase');
   if (!root) return;
