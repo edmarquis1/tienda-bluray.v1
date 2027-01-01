@@ -1,9 +1,9 @@
 (function () {
   const SUPABASE_URL = 'https://dqzxxwnkkoiefkwxtnnt.supabase.co';
   const SUPABASE_ANON_KEY = 'sb_publishable_A5xg0HFbDVuHAzooqQXaoQ_qGntxdnL';
-  const FALLBACK_IMG = 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjyTpcQIOT3nI-XukwftqcUteN3Ia2RlHkDgd6bZ9oLy6JQv_PlqsswCSmXpzbqFZVIvJqWl-9BdzKH-E2BBSW-jye4hgUR8K-0LwtOc4nlP4mkDjoBJlotl5Q8Q-PmcPKQ_vm8VL1STROD/s1600/no-image-found.jpg';
+  const FALLBACK_IMG = "data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='530' viewBox='0 0 400 530'%3E%3Crect fill='%23141414' width='400' height='530'/%3E%3Ctext fill='%23555' font-family='Arial,sans-serif' font-size='22' font-weight='bold' x='50%25' y='50%25' text-anchor='middle' dy='.3em'%3ESIN PORTADA%3C/text%3E%3C/svg%3E";
   const BANNER_DESC = 'https://i.imgur.com/ptnl3oa.png';
-  const BANNER_GALERIA = ''; // Opcional: pega aquí la URL de tu banner de Galería
+  const BANNER_GALERIA = ''; // Opcional: puedes dejarlo vacío
 
   const root = document.getElementById('catalogo-supabase');
   if (!root) return;
@@ -131,7 +131,7 @@
       return `
         <div class="item-post ab-card">
           <div class="ab-thumb-wrap" data-open-id="${esc(p.id)}">
-            <img src="${esc(img)}" alt="${esc(p.nombre)}" loading="lazy" onerror="this.src='${FALLBACK_IMG}'" />
+            <img src="${esc(img)}" alt="${esc(p.nombre)}" loading="lazy" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'" />
             ${p.codigo ? `<span class="ab-badge-code">${esc(p.codigo)}</span>` : ''}
             <span class="ab-badge-stock ${st.cls}">${st.label}</span>
           </div>
@@ -182,7 +182,7 @@
       <h1 class="ab-detail-title">${esc(p.nombre)}</h1>
 
       <div class="ab-detail-center">
-        <img src="${esc(img)}" alt="${esc(p.nombre)}" onerror="this.src='${FALLBACK_IMG}'" />
+        <img src="${esc(img)}" alt="${esc(p.nombre)}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'" />
       </div>
 
       ${p.sinopsis ? `<p class="ab-detail-text">${esc(p.sinopsis)}</p>` : ''}
