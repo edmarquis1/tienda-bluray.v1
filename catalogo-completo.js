@@ -3,57 +3,69 @@
   const SUPABASE_ANON_KEY = 'sb_publishable_A5xg0HFbDVuHAzooqQXaoQ_qGntxdnL';
   const FALLBACK_IMG = 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjyTpcQIOT3nI-XukwftqcUteN3Ia2RlHkDgd6bZ9oLy6JQv_PlqsswCSmXpzbqFZVIvJqWl-9BdzKH-E2BBSW-jye4hgUR8K-0LwtOc4nlP4mkDjoBJlotl5Q8Q-PmcPKQ_vm8VL1STROD/s1600/no-image-found.jpg';
   const BANNER_DESC = 'https://i.imgur.com/ptnl3oa.png';
+  const BANNER_GALERIA = ''; // Opcional: pega aquí la URL de tu banner de Galería
 
   const root = document.getElementById('catalogo-supabase');
   if (!root) return;
 
-  // Inyectar estilos aislados (modo oscuro Lexel)
   const style = document.createElement('style');
   style.textContent = `
-    #catalogo-supabase { font-family: 'Open Sans', Arial, sans-serif; color: #e5e5e5; margin: 15px 0 40px; }
-    .ab-toolbar { background: #171717; border: 1px solid #2c2c2c; border-radius: 8px; padding: 14px; margin-bottom: 20px; display: flex; flex-direction: column; gap: 12px; }
-    .ab-search { width: 100%; box-sizing: border-box; padding: 10px 14px; border-radius: 6px; border: 1px solid #333; background: #0d0d0d; color: #fff; font-size: 14px; outline: none; }
+    #catalogo-supabase { font-family: 'Open Sans', Arial, sans-serif; color: #ddd; margin: 10px 0 40px; }
+
+    /* Barra de búsqueda y filtros */
+    .ab-toolbar { background: #111; border: 1px solid #262626; border-radius: 6px; padding: 14px; margin-bottom: 28px; display: flex; flex-direction: column; gap: 12px; }
+    .ab-search { width: 100%; box-sizing: border-box; padding: 10px 14px; border-radius: 4px; border: 1px solid #333; background: #000; color: #fff; font-size: 14px; outline: none; }
     .ab-search:focus { border-color: #d35400; }
     .ab-filters-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
     .ab-cats { display: flex; flex-wrap: wrap; gap: 8px; }
-    .ab-cat-btn { background: #262626; color: #ccc; border: 1px solid #333; padding: 6px 12px; border-radius: 5px; cursor: pointer; font-size: 12px; font-weight: bold; text-transform: uppercase; transition: 0.2s; }
+    .ab-cat-btn { background: #1f1f1f; color: #ccc; border: 1px solid #333; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold; text-transform: uppercase; transition: 0.2s; }
     .ab-cat-btn:hover, .ab-cat-btn.active { background: #d35400; color: #fff; border-color: #d35400; }
     .ab-count { font-size: 12px; color: #999; }
-    .ab-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
-    @media (max-width: 960px) { .ab-grid { grid-template-columns: repeat(3, 1fr); } }
-    @media (max-width: 640px) { .ab-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; } }
-    .ab-card { background: #141414; border: 1px solid #262626; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; transition: transform 0.2s, border-color 0.2s; }
-    .ab-card:hover { transform: translateY(-3px); border-color: #d35400; }
-    .ab-thumb-wrap { position: relative; aspect-ratio: 3 / 4; background: #0a0a0a; cursor: pointer; overflow: hidden; }
-    .ab-thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .ab-badge-code { position: absolute; top: 8px; left: 8px; background: rgba(0,0,0,0.78); color: #fff; font-size: 11px; font-weight: bold; padding: 3px 6px; border-radius: 4px; }
-    .ab-badge-stock { position: absolute; top: 8px; right: 8px; font-size: 10px; font-weight: bold; padding: 3px 6px; border-radius: 4px; text-transform: uppercase; }
+
+    /* Cuadrícula de 2 columnas grandes (igual a tu portada) */
+    .ab-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 32px 28px; }
+    @media (max-width: 640px) { .ab-grid { grid-template-columns: 1fr; gap: 30px; } }
+
+    .ab-card { background: #000; display: flex; flex-direction: column; text-align: center; }
+    .ab-thumb-wrap { position: relative; width: 100%; background: #0a0a0a; cursor: pointer; overflow: hidden; margin-bottom: 12px; }
+    .ab-thumb-wrap img { width: 100%; height: auto; display: block; transition: transform 0.25s; }
+    .ab-thumb-wrap:hover img { transform: scale(1.02); }
+    .ab-badge-code { position: absolute; top: 10px; left: 10px; background: rgba(0,0,0,0.8); color: #fff; font-size: 11px; font-weight: bold; padding: 4px 8px; border-radius: 3px; }
+    .ab-badge-stock { position: absolute; top: 10px; right: 10px; font-size: 11px; font-weight: bold; padding: 4px 8px; border-radius: 3px; text-transform: uppercase; }
     .ab-stock-ok { background: #1e8449; color: #fff; }
     .ab-stock-low { background: #b7791f; color: #fff; }
     .ab-stock-out { background: #922b21; color: #fff; }
-    .ab-body { padding: 10px; display: flex; flex-direction: column; flex-grow: 1; gap: 6px; }
-    .ab-title { font-size: 13px; font-weight: bold; color: #fff; line-height: 1.3; cursor: pointer; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 34px; }
-    .ab-title:hover { color: #ff9560; }
-    .ab-meta { font-size: 11px; color: #999; }
-    .ab-price { font-size: 16px; font-weight: bold; color: #25D366; margin-top: auto; }
-    .ab-btn-cart { display: block; width: 100%; box-sizing: border-box; background: #d35400; color: #fff; text-align: center; padding: 9px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; text-transform: uppercase; cursor: pointer; margin-top: 6px; transition: 0.2s; }
-    .ab-btn-cart:hover { background: #e67e22; }
-    .ab-btn-disabled { background: #333; color: #777; cursor: not-allowed; pointer-events: none; }
+
+    .ab-title { font-family: 'Maven Pro', 'Open Sans', sans-serif; font-size: 18px; font-weight: bold; color: #fff; text-transform: uppercase; letter-spacing: 0.08em; line-height: 1.3; cursor: pointer; margin-bottom: 6px; }
+    .ab-title:hover { color: #e04f62; }
+    .ab-price { font-family: 'Lora', serif; font-style: italic; font-size: 22px; font-weight: bold; color: #ff9560; margin-bottom: 10px; }
+
+    .ab-btn-cart { display: inline-block; background-color: #d35400; color: #fff; padding: 10px 15px; border-radius: 3px; cursor: pointer; font-size: 14px; font-weight: bold; width: 100%; text-transform: uppercase; text-align: center; box-sizing: border-box; transition: 0.2s; margin-top: auto; }
+    .ab-btn-cart:hover { background-color: #e67e22; }
+    .ab-btn-disabled { background-color: #2b2b2b; color: #777; cursor: not-allowed; pointer-events: none; }
     .ab-empty { text-align: center; padding: 40px 15px; color: #888; font-size: 14px; }
 
-    /* Modal ficha estilo molde_producto.html */
-    .ab-modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 10000; display: none; align-items: center; justify-content: center; padding: 15px; }
-    .ab-modal-box { background: #141414; border: 1px solid #333; border-radius: 10px; width: 100%; max-width: 760px; max-height: 90vh; overflow-y: auto; padding: 24px; position: relative; color: #e5e5e5; }
-    .ab-modal-close { position: sticky; top: 0; float: right; background: #d35400; color: #fff; border: none; width: 32px; height: 32px; border-radius: 50%; font-weight: bold; cursor: pointer; font-size: 15px; z-index: 2; }
-    .ab-modal-title { font-size: 22px; font-weight: bold; color: #fff; text-align: center; text-transform: uppercase; margin: 0 0 16px; padding-right: 36px; }
-    .ab-modal-center { text-align: center; margin-bottom: 16px; }
-    .ab-modal-center img { max-width: 100%; height: auto; border-radius: 6px; }
-    .ab-modal-text { font-size: 15px; line-height: 1.6; text-align: center; color: #ccc; margin: 12px 0 18px; white-space: pre-line; }
-    .ab-modal-specs { font-size: 14px; line-height: 1.7; text-align: left; background: #1c1c1c; padding: 14px 18px; border-radius: 6px; border: 1px solid #2a2a2a; margin-bottom: 16px; }
-    .ab-modal-specs b { color: #fff; }
-    .ab-modal-gallery { display: flex; flex-direction: column; gap: 12px; align-items: center; margin-top: 16px; }
-    .ab-modal-gallery img { max-width: 100%; height: auto; border-radius: 6px; }
-    .ab-modal-gallery-title { font-size: 16px; font-weight: bold; text-transform: uppercase; letter-spacing: 2px; color: #fff; border-bottom: 2px solid #d35400; padding-bottom: 6px; margin-bottom: 10px; }
+    /* Vista de producto integrada en la página (estilo Liveman / molde_producto.html) */
+    .ab-detail { background: #000; color: #ddd; padding: 5px 0 30px; }
+    .ab-detail-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 22px; flex-wrap: wrap; }
+    .ab-back-btn { background: #1c1c1c; color: #fff; border: 1px solid #333; padding: 8px 16px; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: bold; text-transform: uppercase; }
+    .ab-back-btn:hover { background: #d35400; border-color: #d35400; }
+    .ab-share-btn { background: transparent; color: #ff9560; border: 1px solid #444; padding: 7px 14px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold; }
+    .ab-share-btn:hover { border-color: #ff9560; }
+
+    .ab-detail-title { font-family: 'Maven Pro', 'Open Sans', sans-serif; font-size: 26px; font-weight: bold; color: #fff; text-align: center; text-transform: uppercase; letter-spacing: 0.1em; line-height: 1.3; margin: 0 0 20px; padding-bottom: 14px; border-bottom: 2px solid #222; }
+    .ab-detail-center { text-align: center; margin: 18px 0; }
+    .ab-detail-center img { max-width: 100%; height: auto; display: inline-block; }
+    .ab-detail-text { font-size: 17px; line-height: 1.7; text-align: center; color: #ccc; margin: 16px 0 22px; white-space: pre-line; }
+    .ab-detail-specs { font-size: 15px; line-height: 1.8; text-align: left; color: #ccc; margin: 16px 0 24px; padding: 0 6px; }
+    .ab-detail-specs b { color: #fff; }
+    .ab-detail-price { text-align: center; font-size: 24px; font-weight: bold; color: #ff9560; margin: 20px 0 10px; }
+    .ab-detail-cart-wrap { text-align: center; margin: 16px 0 32px; }
+    .ab-detail-cart-btn { display: inline-block; background-color: #d35400; color: #fff; padding: 12px 26px; border-radius: 5px; cursor: pointer; font-size: 15px; font-weight: bold; text-transform: uppercase; }
+    .ab-detail-cart-btn:hover { background-color: #e67e22; }
+    .ab-gallery-title { font-size: 18px; font-weight: bold; text-transform: uppercase; letter-spacing: 2px; color: #fff; border-bottom: 2px solid #d35400; display: inline-block; padding-bottom: 6px; margin: 24px 0 16px; }
+    .ab-gallery-list { display: flex; flex-direction: column; gap: 16px; align-items: center; }
+    .ab-gallery-list img { max-width: 100%; height: auto; }
   `;
   document.head.appendChild(style);
 
@@ -64,30 +76,30 @@
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 
   root.innerHTML = `
-    <div class="ab-toolbar">
-      <input type="text" id="ab-search-input" class="ab-search" placeholder="🔍 Buscar por nombre o código (ej. BD-001)..." />
-      <div class="ab-filters-row">
-        <div class="ab-cats" id="ab-cats">
-          <button type="button" class="ab-cat-btn active" data-cat="Todos">Todos</button>
-          <button type="button" class="ab-cat-btn" data-cat="Original">Original</button>
-          <button type="button" class="ab-cat-btn" data-cat="Custom">Custom</button>
-          <button type="button" class="ab-cat-btn" data-cat="Colecciones">Colecciones</button>
-          <button type="button" class="ab-cat-btn" data-cat="Películas">Películas</button>
+    <div id="ab-list-view">
+      <div class="ab-toolbar">
+        <input type="text" id="ab-search-input" class="ab-search" placeholder="🔍 Buscar por nombre o código (ej. BD-001)..." />
+        <div class="ab-filters-row">
+          <div class="ab-cats" id="ab-cats">
+            <button type="button" class="ab-cat-btn active" data-cat="Todos">Todos</button>
+            <button type="button" class="ab-cat-btn" data-cat="Original">Original</button>
+            <button type="button" class="ab-cat-btn" data-cat="Custom">Custom</button>
+            <button type="button" class="ab-cat-btn" data-cat="Colecciones">Colecciones</button>
+            <button type="button" class="ab-cat-btn" data-cat="Películas">Películas</button>
+          </div>
+          <span class="ab-count" id="ab-count">Cargando catálogo...</span>
         </div>
-        <span class="ab-count" id="ab-count">Cargando catálogo...</span>
       </div>
+      <div id="ab-grid" class="ab-grid"></div>
     </div>
-    <div id="ab-grid" class="ab-grid"></div>
-    <div id="ab-modal-bg" class="ab-modal-bg">
-      <div id="ab-modal-box" class="ab-modal-box item-post"></div>
-    </div>
+    <div id="ab-detail-view" class="ab-detail item-post" style="display:none;"></div>
   `;
 
+  const listView = document.getElementById('ab-list-view');
+  const detailView = document.getElementById('ab-detail-view');
   const gridEl = document.getElementById('ab-grid');
   const countEl = document.getElementById('ab-count');
   const searchEl = document.getElementById('ab-search-input');
-  const modalBg = document.getElementById('ab-modal-bg');
-  const modalBox = document.getElementById('ab-modal-box');
 
   function getStockInfo(qty) {
     const n = Number(qty || 0);
@@ -114,8 +126,7 @@
     gridEl.innerHTML = filtrados.map((p) => {
       const st = getStockInfo(p.cantidad_disponible);
       const precio = Number(p.precio_venta || 0).toFixed(2);
-      const img = p.imagen_url || FALLBACK_IMG;
-      const discos = p.discos_bd ? ` · ${p.discos_bd} BD` : '';
+      const img = p.portada_blog_url || FALLBACK_IMG;
 
       return `
         <div class="item-post ab-card">
@@ -124,27 +135,23 @@
             ${p.codigo ? `<span class="ab-badge-code">${esc(p.codigo)}</span>` : ''}
             <span class="ab-badge-stock ${st.cls}">${st.label}</span>
           </div>
-          <div class="ab-body">
-            <div class="ab-title" data-open-id="${esc(p.id)}">${esc(p.nombre)}</div>
-            <div class="ab-meta">${esc(p.categoria || 'Blu-ray')}${esc(discos)}</div>
-            <div class="ab-price precio-producto">Bs ${precio}</div>
-            ${st.agotado
-              ? `<span class="ab-btn-cart ab-btn-disabled">Agotado</span>`
-              : `<span class="ab-btn-cart" data-titulo="${esc(p.nombre)}" onclick="agregarItemConPrecio(event, this)">🛒 Añadir al Carrito</span>`
-            }
-          </div>
+          <div class="ab-title" data-open-id="${esc(p.id)}">${esc(p.nombre)}</div>
+          <div class="ab-price precio-producto">Bs ${precio}</div>
+          ${st.agotado
+            ? `<span class="ab-btn-cart ab-btn-disabled">Agotado</span>`
+            : `<span class="ab-btn-cart" data-titulo="${esc(p.nombre)}" onclick="agregarItemConPrecio(event, this)">🛒 Añadir al Carrito</span>`
+          }
         </div>
       `;
     }).join('');
   }
 
-  function openModal(id) {
-    const p = productos.find((item) => String(item.id) === String(id));
+  function showDetail(p, pushUrl = true) {
     if (!p) return;
 
     const st = getStockInfo(p.cantidad_disponible);
     const precio = Number(p.precio_venta || 0).toFixed(2);
-    const img = p.imagen_url || FALLBACK_IMG;
+    const img = p.portada_blog_url || FALLBACK_IMG;
     const capturas = (p.capturas_urls || '')
       .split(/\r?\n/)
       .map((u) => u.trim())
@@ -166,53 +173,98 @@
       ['CREADOR', p.creador]
     ].filter(([, val]) => val && String(val).trim() !== '');
 
-    modalBox.innerHTML = `
-      <button type="button" class="ab-modal-close" id="ab-modal-close">X</button>
-      <h2 class="ab-modal-title">${esc(p.nombre)}</h2>
+    detailView.innerHTML = `
+      <div class="ab-detail-top">
+        <button type="button" class="ab-back-btn" id="ab-back-btn">← Volver al catálogo</button>
+        <button type="button" class="ab-share-btn" id="ab-share-btn">🔗 Copiar enlace</button>
+      </div>
 
-      <div class="ab-modal-center">
+      <h1 class="ab-detail-title">${esc(p.nombre)}</h1>
+
+      <div class="ab-detail-center">
         <img src="${esc(img)}" alt="${esc(p.nombre)}" onerror="this.src='${FALLBACK_IMG}'" />
       </div>
 
-      ${p.sinopsis ? `<p class="ab-modal-text">${esc(p.sinopsis)}</p>` : ''}
+      ${p.sinopsis ? `<p class="ab-detail-text">${esc(p.sinopsis)}</p>` : ''}
 
       ${p.imagen_producto_url ? `
-        <div class="ab-modal-center">
+        <div class="ab-detail-center">
           <img src="${esc(p.imagen_producto_url)}" alt="Contenido de ${esc(p.nombre)}" />
-          ${p.nota_edicion ? `<p class="ab-modal-text">${esc(p.nota_edicion)}</p>` : ''}
+          ${p.nota_edicion ? `<p class="ab-detail-text">${esc(p.nota_edicion)}</p>` : ''}
         </div>
-      ` : (p.nota_edicion ? `<p class="ab-modal-text">${esc(p.nota_edicion)}</p>` : '')}
+      ` : (p.nota_edicion ? `<p class="ab-detail-text">${esc(p.nota_edicion)}</p>` : '')}
 
-      <div class="ab-modal-center">
+      <div class="ab-detail-center">
         <img src="${BANNER_DESC}" alt="Descripción" />
       </div>
 
-      <div class="ab-modal-specs">
+      <div class="ab-detail-specs">
         ${specs.map(([k, v]) => `<b>${k}:</b> ${esc(v)}<br/>`).join('')}
         <b>DISPONIBILIDAD:</b> ${st.label}
       </div>
 
-      <p class="precio-producto" style="text-align:center; font-size:22px; font-weight:bold; color:#25D366; margin:14px 0;">
-        Bs ${precio}
-      </p>
+      <p class="ab-detail-price precio-producto">Bs ${precio}</p>
 
-      <div style="text-align:center; margin-bottom:20px;">
+      <div class="ab-detail-cart-wrap">
         ${st.agotado
-          ? `<span class="ab-btn-cart ab-btn-disabled" style="max-width:260px; margin:0 auto;">Agotado</span>`
-          : `<span class="ab-btn-cart" style="max-width:260px; margin:0 auto; padding:12px 18px; font-size:14px;" data-titulo="${esc(p.nombre)}" onclick="agregarItemConPrecio(event, this)">🛒 Añadir al Carrito</span>`
+          ? `<span class="ab-detail-cart-btn ab-btn-disabled">Agotado</span>`
+          : `<span class="ab-detail-cart-btn" data-titulo="${esc(p.nombre)}" onclick="agregarItemConPrecio(event, this)">🛒 Añadir al Carrito</span>`
         }
       </div>
 
       ${capturas.length ? `
-        <div class="ab-modal-gallery">
-          <div class="ab-modal-gallery-title">Galería</div>
-          ${capturas.map((u, i) => `<img src="${esc(u)}" alt="Captura ${i + 1}" loading="lazy" />`).join('')}
+        <div class="ab-detail-center">
+          ${BANNER_GALERIA
+            ? `<img src="${BANNER_GALERIA}" alt="Galería" style="max-width:100%; height:auto; margin-bottom:14px;" />`
+            : `<div class="ab-gallery-title">Galería</div>`
+          }
+          <div class="ab-gallery-list">
+            ${capturas.map((u, i) => `<img src="${esc(u)}" alt="Captura ${i + 1}" loading="lazy" />`).join('')}
+          </div>
         </div>
       ` : ''}
     `;
 
-    modalBg.style.display = 'flex';
-    document.getElementById('ab-modal-close').onclick = () => { modalBg.style.display = 'none'; };
+    listView.style.display = 'none';
+    detailView.style.display = 'block';
+    root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    if (pushUrl) {
+      const url = new URL(window.location.href);
+      url.searchParams.set('codigo', p.codigo || p.id);
+      window.history.pushState({ codigo: p.codigo || p.id }, '', url);
+    }
+
+    document.getElementById('ab-back-btn').onclick = () => showList(true);
+    document.getElementById('ab-share-btn').onclick = (e) => {
+      navigator.clipboard?.writeText(window.location.href).then(() => {
+        e.target.textContent = '✅ Enlace copiado';
+        setTimeout(() => { e.target.textContent = '🔗 Copiar enlace'; }, 2000);
+      });
+    };
+  }
+
+  function showList(pushUrl = true) {
+    detailView.style.display = 'none';
+    listView.style.display = 'block';
+    if (pushUrl) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('codigo');
+      window.history.pushState({}, '', url);
+    }
+  }
+
+  function checkUrlParam() {
+    const param = new URLSearchParams(window.location.search).get('codigo');
+    if (!param) {
+      showList(false);
+      return;
+    }
+    const found = productos.find(
+      (p) => String(p.codigo || '').toLowerCase() === param.toLowerCase() || String(p.id) === param
+    );
+    if (found) showDetail(found, false);
+    else showList(false);
   }
 
   // Eventos
@@ -232,14 +284,14 @@
 
   gridEl.addEventListener('click', (e) => {
     const trigger = e.target.closest('[data-open-id]');
-    if (trigger) openModal(trigger.getAttribute('data-open-id'));
+    if (!trigger) return;
+    const p = productos.find((item) => String(item.id) === String(trigger.getAttribute('data-open-id')));
+    if (p) showDetail(p, true);
   });
 
-  modalBg.addEventListener('click', (e) => {
-    if (e.target === modalBg) modalBg.style.display = 'none';
-  });
+  window.addEventListener('popstate', checkUrlParam);
 
-  // Cargar datos desde Supabase REST API
+  // Cargar datos desde Supabase
   fetch(`${SUPABASE_URL}/rest/v1/productos?select=*&order=nombre.asc`, {
     headers: {
       apikey: SUPABASE_ANON_KEY,
@@ -253,6 +305,7 @@
     .then((data) => {
       productos = Array.isArray(data) ? data : [];
       renderGrid();
+      checkUrlParam();
     })
     .catch(() => {
       countEl.textContent = 'Error al cargar';
