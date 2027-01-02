@@ -12,14 +12,6 @@
   style.textContent = `
     #catalogo-supabase { font-family: 'Open Sans', Arial, sans-serif; color: #ddd; margin: 10px 0 40px; }
 
-    /* Barra de filtros */
-    .ab-toolbar { background: #111; border: 1px solid #262626; border-radius: 6px; padding: 14px; margin-bottom: 28px; display: flex; flex-direction: column; gap: 12px; }
-    .ab-filters-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-    .ab-cats { display: flex; flex-wrap: wrap; gap: 8px; }
-    .ab-cat-btn { background: #1f1f1f; color: #ccc; border: 1px solid #333; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold; text-transform: uppercase; transition: 0.2s; }
-    .ab-cat-btn:hover, .ab-cat-btn.active { background: #d35400; color: #fff; border-color: #d35400; }
-    .ab-count { font-size: 12px; color: #999; }
-
     /* Cuadrícula de 2 columnas grandes (igual a tu portada) */
     .ab-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 32px 28px; }
     @media (max-width: 640px) { .ab-grid { grid-template-columns: 1fr; gap: 30px; } }
@@ -74,18 +66,6 @@
 
   root.innerHTML = `
     <div id="ab-list-view">
-      <div class="ab-toolbar">
-        <div class="ab-filters-row">
-          <div class="ab-cats" id="ab-cats">
-            <button type="button" class="ab-cat-btn active" data-cat="Todos">Todos</button>
-            <button type="button" class="ab-cat-btn" data-cat="Original">Original</button>
-            <button type="button" class="ab-cat-btn" data-cat="Custom">Custom</button>
-            <button type="button" class="ab-cat-btn" data-cat="Colecciones">Colecciones</button>
-            <button type="button" class="ab-cat-btn" data-cat="Películas">Películas</button>
-          </div>
-          <span class="ab-count" id="ab-count">Cargando catálogo...</span>
-        </div>
-      </div>
       <div id="ab-grid" class="ab-grid"></div>
     </div>
     <div id="ab-detail-view" class="ab-detail item-post" style="display:none;"></div>
@@ -94,7 +74,6 @@
   const listView = document.getElementById('ab-list-view');
   const detailView = document.getElementById('ab-detail-view');
   const gridEl = document.getElementById('ab-grid');
-  const countEl = document.getElementById('ab-count');
 
   function getStockInfo(qty) {
     const n = Number(qty || 0);
@@ -115,8 +94,6 @@
       const matchText = !q || (p.nombre || '').toLowerCase().includes(q) || (p.codigo || '').toLowerCase().includes(q);
       return matchCat && matchText;
     });
-
-    countEl.textContent = `${filtrados.length} título${filtrados.length === 1 ? '' : 's'}`;
 
     if (!filtrados.length) {
       gridEl.innerHTML = '<div class="ab-empty" style="grid-column:1/-1;">No se encontraron títulos con ese filtro.</div>';
@@ -290,24 +267,11 @@
       if (!link) return;
       e.preventDefault();
       categoriaActiva = link.getAttribute('data-filtro') || 'Todos';
-      const catNorm = normalizeCat(categoriaActiva);
-      document.querySelectorAll('.ab-cat-btn').forEach((b) => {
-        b.classList.toggle('active', normalizeCat(b.getAttribute('data-cat')) === catNorm);
-      });
       if (detailView.style.display === 'block') showList(true);
       renderGrid();
       root.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   }
-
-  document.getElementById('ab-cats').addEventListener('click', (e) => {
-    const btn = e.target.closest('.ab-cat-btn');
-    if (!btn) return;
-    document.querySelectorAll('.ab-cat-btn').forEach((b) => b.classList.remove('active'));
-    btn.classList.add('active');
-    categoriaActiva = btn.getAttribute('data-cat');
-    renderGrid();
-  });
 
   gridEl.addEventListener('click', (e) => {
     const trigger = e.target.closest('[data-open-id]');
@@ -335,7 +299,6 @@
       checkUrlParam();
     })
     .catch(() => {
-      countEl.textContent = 'Error al cargar';
       gridEl.innerHTML = '<div class="ab-empty" style="grid-column:1/-1;">No se pudo cargar el catálogo en este momento.</div>';
     });
 })();
