@@ -12,10 +12,8 @@
   style.textContent = `
     #catalogo-supabase { font-family: 'Open Sans', Arial, sans-serif; color: #ddd; margin: 10px 0 40px; }
 
-    /* Barra de búsqueda y filtros */
+    /* Barra de filtros */
     .ab-toolbar { background: #111; border: 1px solid #262626; border-radius: 6px; padding: 14px; margin-bottom: 28px; display: flex; flex-direction: column; gap: 12px; }
-    .ab-search { width: 100%; box-sizing: border-box; padding: 10px 14px; border-radius: 4px; border: 1px solid #333; background: #000; color: #fff; font-size: 14px; outline: none; }
-    .ab-search:focus { border-color: #d35400; }
     .ab-filters-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
     .ab-cats { display: flex; flex-wrap: wrap; gap: 8px; }
     .ab-cat-btn { background: #1f1f1f; color: #ccc; border: 1px solid #333; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold; text-transform: uppercase; transition: 0.2s; }
@@ -77,7 +75,6 @@
   root.innerHTML = `
     <div id="ab-list-view">
       <div class="ab-toolbar">
-        <input type="text" id="ab-search-input" class="ab-search" placeholder="🔍 Buscar por nombre o código..." />
         <div class="ab-filters-row">
           <div class="ab-cats" id="ab-cats">
             <button type="button" class="ab-cat-btn active" data-cat="Todos">Todos</button>
@@ -98,7 +95,6 @@
   const detailView = document.getElementById('ab-detail-view');
   const gridEl = document.getElementById('ab-grid');
   const countEl = document.getElementById('ab-count');
-  const searchEl = document.getElementById('ab-search-input');
 
   function getStockInfo(qty) {
     const n = Number(qty || 0);
@@ -107,10 +103,15 @@
     return { label: 'Disponible', cls: 'ab-stock-ok', agotado: false };
   }
 
+  function normalizeCat(val) {
+    return String(val || '').trim().toLowerCase().replace(/[-_]+/g, ' ');
+  }
+
   function renderGrid() {
     const q = textoBusqueda.trim().toLowerCase();
+    const catNorm = normalizeCat(categoriaActiva);
     const filtrados = productos.filter((p) => {
-      const matchCat = categoriaActiva === 'Todos' || (p.categoria || '').toLowerCase() === categoriaActiva.toLowerCase();
+      const matchCat = catNorm === 'todos' || normalizeCat(p.categoria) === catNorm;
       const matchText = !q || (p.nombre || '').toLowerCase().includes(q) || (p.codigo || '').toLowerCase().includes(q);
       return matchCat && matchText;
     });
@@ -136,9 +137,9 @@
           <div class="ab-title" data-open-id="${esc(p.id)}">${esc(p.nombre)}</div>
           <div class="ab-price precio-producto">Bs ${precio}</div>
           ${st.agotado
-            ? `<span class="ab-btn-cart ab-btn-disabled">Agotado</span>`
-            : `<span class="ab-btn-cart" data-titulo="${esc(p.nombre)}" onclick="agregarItemConPrecio(event, this)">🛒 Añadir al Carrito</span>`
-          }
+          ? `<span class="ab-btn-cart ab-btn-disabled">Agotado</span>`
+          : `<span class="ab-btn-cart" data-titulo="${esc(p.nombre)}" onclick="agregarItemConPrecio(event, this)">🛒 Añadir al Carrito</span>`
+        }
         </div>
       `;
     }).join('');
@@ -202,17 +203,17 @@
 
       <div class="ab-detail-cart-wrap">
         ${st.agotado
-          ? `<span class="ab-detail-cart-btn ab-btn-disabled">Agotado</span>`
-          : `<span class="ab-detail-cart-btn" data-titulo="${esc(p.nombre)}" onclick="agregarItemConPrecio(event, this)">🛒 Añadir al Carrito</span>`
-        }
+        ? `<span class="ab-detail-cart-btn ab-btn-disabled">Agotado</span>`
+        : `<span class="ab-detail-cart-btn" data-titulo="${esc(p.nombre)}" onclick="agregarItemConPrecio(event, this)">🛒 Añadir al Carrito</span>`
+      }
       </div>
 
       ${capturas.length ? `
         <div class="ab-detail-center">
           ${BANNER_GALERIA
-            ? `<img src="${BANNER_GALERIA}" alt="Galería" style="max-width:100%; height:auto; margin-bottom:14px;" />`
-            : `<div class="ab-gallery-title">Galería</div>`
-          }
+          ? `<img src="${BANNER_GALERIA}" alt="Galería" style="max-width:100%; height:auto; margin-bottom:14px;" />`
+          : `<div class="ab-gallery-title">Galería</div>`
+        }
           <div class="ab-gallery-list">
             ${capturas.map((u, i) => `<img src="${esc(u)}" alt="Captura ${i + 1}" loading="lazy" />`).join('')}
           </div>
@@ -263,10 +264,41 @@
   }
 
   // Eventos
-  searchEl.addEventListener('input', (e) => {
-    textoBusqueda = e.target.value;
-    renderGrid();
-  });
+  const topSearchForm = document.querySelector('#top-search form');
+  const topSearchInput = document.querySelector('#top-search input[name="q"]');
+  if (topSearchInput) {
+    topSearchInput.addEventListener('input', (e) => {
+      textoBusqueda = e.target.value;
+      if (detailView.style.display === 'block') showList(true);
+      renderGrid();
+    });
+  }
+  if (topSearchForm) {
+    topSearchForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (topSearchInput) textoBusqueda = topSearchInput.value;
+      if (detailView.style.display === 'block') showList(true);
+      renderGrid();
+      root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+
+  const navMenu = document.getElementById('HTML11');
+  if (navMenu) {
+    navMenu.addEventListener('click', (e) => {
+      const link = e.target.closest('a[data-filtro]');
+      if (!link) return;
+      e.preventDefault();
+      categoriaActiva = link.getAttribute('data-filtro') || 'Todos';
+      const catNorm = normalizeCat(categoriaActiva);
+      document.querySelectorAll('.ab-cat-btn').forEach((b) => {
+        b.classList.toggle('active', normalizeCat(b.getAttribute('data-cat')) === catNorm);
+      });
+      if (detailView.style.display === 'block') showList(true);
+      renderGrid();
+      root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
 
   document.getElementById('ab-cats').addEventListener('click', (e) => {
     const btn = e.target.closest('.ab-cat-btn');
