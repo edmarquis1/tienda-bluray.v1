@@ -59,7 +59,6 @@
   document.head.appendChild(style);
 
   let productos = [];
-  let categoriaActiva = 'Todos';
   let textoBusqueda = '';
 
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
@@ -82,17 +81,10 @@
     return { label: 'Disponible', cls: 'ab-stock-ok', agotado: false };
   }
 
-  function normalizeCat(val) {
-    return String(val || '').trim().toLowerCase().replace(/[-_]+/g, ' ');
-  }
-
   function renderGrid() {
     const q = textoBusqueda.trim().toLowerCase();
-    const catNorm = normalizeCat(categoriaActiva);
     const filtrados = productos.filter((p) => {
-      const matchCat = catNorm === 'todos' || normalizeCat(p.categoria) === catNorm;
-      const matchText = !q || (p.nombre || '').toLowerCase().includes(q) || (p.codigo || '').toLowerCase().includes(q);
-      return matchCat && matchText;
+      return !q || (p.nombre || '').toLowerCase().includes(q) || (p.codigo || '').toLowerCase().includes(q);
     });
 
     if (!filtrados.length) {
@@ -254,19 +246,6 @@
     topSearchForm.addEventListener('submit', (e) => {
       e.preventDefault();
       if (topSearchInput) textoBusqueda = topSearchInput.value;
-      if (detailView.style.display === 'block') showList(true);
-      renderGrid();
-      root.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-  }
-
-  const navMenu = document.getElementById('HTML11');
-  if (navMenu) {
-    navMenu.addEventListener('click', (e) => {
-      const link = e.target.closest('a[data-filtro]');
-      if (!link) return;
-      e.preventDefault();
-      categoriaActiva = link.getAttribute('data-filtro') || 'Todos';
       if (detailView.style.display === 'block') showList(true);
       renderGrid();
       root.scrollIntoView({ behavior: 'smooth', block: 'start' });
